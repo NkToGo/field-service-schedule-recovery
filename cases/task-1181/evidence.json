@@ -1,0 +1,14 @@
+{
+  "task": 1181,
+  "date": "2020-02-26",
+  "required_skill": "64K/APL",
+  "duration_minutes": 91,
+  "customer_window": ["07:30", "16:00"],
+  "listed_count": 132,
+  "regular_count": 66,
+  "qualified_regulars": [
+    {"id": 68, "shift": ["07:30", "15:30"], "outbound_minutes": 41, "return_minutes": 41},
+    {"id": 558, "shift": ["07:30", "15:30"], "outbound_minutes": 73, "return_minutes": 73},
+    {"id": 593, "shift": ["07:30", "15:30"], "outbound_minutes": 39, "return_minutes": 39}
+  ]
+}
