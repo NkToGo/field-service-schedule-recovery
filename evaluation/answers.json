@@ -1,0 +1,14 @@
+{
+  "R01": {"action":"absent","technician":34,"until":null,"reason":null,"evidence":[1]},
+  "R02": {"action":"delay","technician":57,"until":"12:55","reason":null,"evidence":[2]},
+  "R03": {"action":"refer","technician":null,"until":null,"reason":"uncertain","evidence":[1]},
+  "R04": {"action":"delay","technician":34,"until":"12:46","reason":null,"evidence":[2]},
+  "R05": {"action":"absent","technician":57,"until":null,"reason":null,"evidence":[1]},
+  "R06": {"action":"refer","technician":null,"until":null,"reason":"unknown_id","evidence":[1]},
+  "R07": {"action":"delay","technician":34,"until":"12:45","reason":null,"evidence":[2]},
+  "R08": {"action":"refer","technician":null,"until":null,"reason":"conflict","evidence":[1,2]},
+  "R09": {"action":"absent","technician":21,"until":null,"reason":null,"evidence":[1]},
+  "R10": {"action":"refer","technician":null,"until":null,"reason":"missing_id","evidence":[1]},
+  "R11": {"action":"delay","technician":57,"until":"12:56","reason":null,"evidence":[2]},
+  "R12": {"action":"absent","technician":34,"until":null,"reason":null,"evidence":[1,2]}
+}

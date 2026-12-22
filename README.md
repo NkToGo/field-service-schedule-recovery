@@ -62,3 +62,6 @@ or supply the path to a Chrome executable that supports `--dump-dom`.
 
 The [roadmap](docs/roadmap.md) covers the dispatch board, multi-visit
 scheduling and optional local AI assistant.
+The [report comparison protocol](docs/report-comparison.md) defines how
+to test a local agent against simple rules. Run `python -m evaluation`
+to check the simulated inputs without starting a model.

@@ -1,0 +1,14 @@
+[
+  {"id":"R01","lines":["Tech 34 is out for the rest of the day."]},
+  {"id":"R02","lines":["The site is open as planned.","Tech 57 is delayed until 12:55."]},
+  {"id":"R03","lines":["Tech 34 might be unavailable this afternoon. Waiting for confirmation."]},
+  {"id":"R04","lines":["Tech 34 is still finishing the previous job.","The earliest 34 can head out is 12:46."]},
+  {"id":"R05","lines":["Tech 57 is absent today."]},
+  {"id":"R06","lines":["Tech 76 is delayed until 12:50."]},
+  {"id":"R07","lines":["The parts arrived at 12:35.","Tech 34 is unavailable until 12:45."]},
+  {"id":"R08","lines":["Tech 57 is out for the rest of the day.","Tech 57 is free at 12:51."]},
+  {"id":"R09","lines":["Tech 21 has signed off and will not be back on shift today."]},
+  {"id":"R10","lines":["Still tied up on another job. I cannot leave until 12:58."]},
+  {"id":"R11","lines":["Tech 57 was due to finish at 12:50.","Site correction. 57 cannot get away before 12:56."]},
+  {"id":"R12","lines":["Tech 34 has handed over the van.","They are off for the remainder of today's shift."]}
+]
