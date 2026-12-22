@@ -5,9 +5,27 @@ finish the job and get back before the shift ends?
 
 > [!TIP]
 > **[Try the one-minute dispatch decision](cases/task-1181/README.md)**
->
-> Three technicians have the right qualification. See what happens if they
-> leave at 12:40, 12:41 or 12:42.
+> or open the interactive timeline below to test a delay yourself.
+
+## Open the interactive timeline
+
+From the repository root, run this command with Python 3.10 or later.
+Use `python3` if that is the Python command on your system.
+
+```sh
+python -m planner.timeline
+```
+
+Select **Tech 57** in the simulated pump repair. Choose **Last departure
+12:55** and check the service time. The work finishes exactly at 14:00.
+Press **+** to add one minute. Now nobody can keep the appointment.
+Switch to **Task 1181** to see how a return trip can rule out a
+replacement even when the customer is served on time.
+
+The command builds `dist/timeline.html` and opens it in your browser.
+Use `python -m planner.timeline --no-open` to build the file without
+launching it. The page works offline with JavaScript enabled. No server,
+packages, accounts or model downloads are required.
 
 ## Compare replacements offline
 
@@ -15,8 +33,7 @@ The one-visit planner checks skills, free time, shifts, the customer window
 and both drives. It shows when each technician can leave and explains
 who cannot cover the visit. It makes no assignment and approves no overtime.
 
-Try a **simulated pump repair** from the repository root with Python 3.10
-or later. No packages, accounts or model downloads are required.
+Run the same **simulated pump repair** from the command line.
 
 ```sh
 python -m planner cases/pump-repair.json
@@ -39,6 +56,9 @@ python scripts/verify_case.py --depart 12:42
 python -m unittest discover -s tests -v
 ```
 
-Use `python3` if that is the Python command on your system.
+CI also exercises the generated timeline in Chrome. To repeat that
+check after building the file, run `python tests/check_timeline.py google-chrome`
+or supply the path to a Chrome executable that supports `--dump-dom`.
+
 The [roadmap](docs/roadmap.md) covers the dispatch board, multi-visit
 scheduling and optional local AI assistant.

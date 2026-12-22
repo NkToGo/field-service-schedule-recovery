@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Replacement timeline · Field Service</title>
+  <style>/* styles */</style>
+</head>
+<body>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="window" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18M8 16h8"/></symbol>
+    <symbol id="tool" viewBox="0 0 24 24"><path d="M21 6a6 6 0 0 1-7.5 7.5L6 21a2.1 2.1 0 0 1-3-3l7.5-7.5A6 6 0 0 1 18 3l-4 4 3 3z"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 1 7M4 4v6h6"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.8 2.8 0 1 1 4.1 2.5c-1 .6-1.4 1-1.4 2M12 17v.1"/></symbol>
+    <symbol id="jump" viewBox="0 0 24 24"><path d="m5 5 7 7-7 7m13-14v14"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap top">
+      <div class="brand"><i aria-hidden="true"></i>Field Service</div>
+      <span class="product">Schedule recovery</span>
+      <span class="mode">Offline simulation</span>
+      <button id="helpButton"><svg aria-hidden="true"><use href="#help"/></svg>How it works</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <h1>Replacement timeline</h1>
+      <fieldset id="cases"><legend class="sr">Visit simulation</legend></fieldset>
+    </div>
+    <div class="facts">
+      <span><svg aria-hidden="true"><use href="#time"/></svg><span id="duration"></span></span>
+      <span><svg aria-hidden="true"><use href="#window"/></svg><span id="customer"></span></span>
+      <span><svg aria-hidden="true"><use href="#tool"/></svg><span id="skill"></span></span>
+    </div>
+
+    <section class="panel controls" aria-label="Departure controls">
+      <label for="delay">Earliest departure</label>
+      <div class="stepper">
+        <button id="minus" aria-label="One minute earlier">−</button>
+        <output id="current" for="delay"></output>
+        <button id="plus" aria-label="One minute later">+</button>
+      </div>
+      <div class="slider">
+        <input id="delay" type="range" min="0" max="30" value="0" step="1">
+        <span id="minTime"></span><span id="maxTime"></span>
+      </div>
+      <button id="last"><svg aria-hidden="true"><use href="#jump"/></svg><span></span></button>
+      <button id="resetButton" title="Reset departure"><svg aria-hidden="true"><use href="#reset"/></svg>Reset</button>
+    </section>
+
+    <div class="workspace">
+      <section class="panel board" aria-labelledby="outcome">
+        <div class="summary">
+          <h2 id="outcome" role="status"></h2>
+          <div class="legend">
+            <span class="drive">Drive</span><span class="wait">Wait</span>
+            <span class="service">Service</span><span class="over">Overrun</span>
+          </div>
+        </div>
+        <div class="grid scale" aria-hidden="true">
+          <span>Technician</span><div id="ticks"></div><span>Result</span>
+        </div>
+        <div class="grid window" aria-hidden="true">
+          <span>Customer</span><div class="track" id="band"></div>
+        </div>
+        <div id="roster"></div>
+        <div class="key">
+          <span class="free">Available</span><span class="end">Shift end</span>
+          <span class="line">Earliest departure</span>
+        </div>
+      </section>
+
+      <section class="panel details" id="details" aria-label="Technician details" tabindex="-1"></section>
+    </div>
+    <footer>
+      <span>Simulation only. No assignments or overtime approvals.</span>
+      <span id="source" hidden>Task 1181 adapted from
+        <a href="https://doi.org/10.5281/zenodo.7904015" target="_blank" rel="noreferrer">Gamst &amp; Pisinger (2023)</a>,
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>.
+        Absence and availability simulated.</span>
+    </footer>
+  </main>
+  <dialog aria-labelledby="guide">
+    <h2 id="guide">How it works</h2>
+    <p>A technician has dropped out. Compare who can cover the visit and return on time.</p>
+    <p><b>Change the earliest departure.</b> Use the slider or the minute buttons.
+      Jump to the last departure and add one minute to see which deadline rules out the final option.</p>
+    <p><b>Select a technician</b> to see their route at the first possible departure.
+      The nearest qualified technician has the shortest drive out. A shorter drive out can still mean a longer trip back.</p>
+    <p><b>Check both deadlines.</b> Work must fit in the shaded customer window.
+      Travel, waiting and service must fit in one free period within the shift.
+      Red marks time past a limit. A return exactly at shift end is allowed.</p>
+    <p>The local planner calculates each minute when it builds this file.
+      Changing the time only changes the comparison.</p>
+    <form method="dialog"><button>Got it</button></form>
+  </dialog>
+  <noscript>Enable JavaScript in this browser to explore the timeline.</noscript>
+  <script type="application/json" id="data"><!-- cases --></script>
+  <script>/* script */</script>
+</body>
+</html>

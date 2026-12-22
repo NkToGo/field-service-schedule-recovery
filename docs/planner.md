@@ -23,6 +23,24 @@ Technician 62 lacks the pump skill and 85 has no free time. At **12:56**
 the earliest finish for 57 is 14:01. Nobody fits. No assignment, overtime
 approval or message follows from any result.
 
+## Read the interactive timeline
+
+Run `python -m planner.timeline`. The planner calculates both built-in
+simulations for every minute from 12:40 through 13:10 when it builds the
+page. Drag the slider or use the arrow keys to change the earliest
+departure. The time scale stays fixed within each simulation.
+
+Select a row to inspect the first trip the technician could attempt.
+For example, technician 57 must wait until 12:50 to leave. Technician 21
+can leave immediately but has to wait at the customer. Red shows where
+a trip crosses a limit. The details list the exact times and any missed
+deadlines. Technicians without the skill or any free time have no trip.
+
+The timeline covers two visits in separate simulations, each with at most
+one free period per technician. Use the command line for other inputs,
+including multiple free periods. [Task 1181](../cases/task-1181/README.md#source)
+uses the published extract with simulated availability throughout each shift.
+
 ## Try a different visit
 
 Copy the JSON file to a local path, edit the simulated values and pass
@@ -68,6 +86,8 @@ For each excluded technician the planner explains the missing skill,
 lack of free time or missed deadlines.
 
 Python callers can pass the decoded object to `planner.plan(data)`.
-The result includes `nearest_qualified`, `options` and `excluded` reasons
-by technician ID. Times are integer minutes after midnight. Invalid data
-raises `ValueError`. The planner only compares direct trips for one visit.
+The result includes `nearest_qualified`, feasible `options` and `excluded`
+reasons by technician ID. The `attempts` mapping also preserves the first
+trip in each free period considered, including trips that miss deadlines.
+Times are integer minutes after midnight. Invalid data raises `ValueError`.
+The planner only compares direct trips for one visit.

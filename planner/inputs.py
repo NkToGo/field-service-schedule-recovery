@@ -24,6 +24,9 @@ class Request:
     customer_window: Window
     technicians: tuple[Technician, ...]
 
+    def qualified(self, tech: Technician) -> bool:
+        return self.required_skill in tech.skills
+
 
 def _fields(value, path, required):
     if not isinstance(value, dict):

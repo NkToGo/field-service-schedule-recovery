@@ -19,11 +19,39 @@ class Option:
 
 
 @dataclass(frozen=True)
+class Attempt:
+    """Earliest trip in one free period, including any missed deadlines."""
+
+    depart: int
+    arrive: int
+    start: int
+    finish: int
+    back: int
+    customer_late: int
+    past_availability: int
+    overtime: int
+
+    def issues(self) -> list[str]:
+        issues = []
+        if self.customer_late:
+            issues.append(f"finish {clock(self.finish)} ({self.customer_late} min past customer window)")
+        delays = []
+        if self.past_availability:
+            delays.append(f"{self.past_availability} min past availability")
+        if self.overtime:
+            delays.append(f"{self.overtime} min overtime")
+        if delays:
+            issues.append(f"back {clock(self.back)} ({', '.join(delays)})")
+        return issues
+
+
+@dataclass(frozen=True)
 class Comparison:
     request: Request
     nearest_qualified: Technician | None
     options: tuple[Option, ...]
     excluded: dict[int, tuple[str, ...]]
+    attempts: dict[int, tuple[Attempt, ...]]
 
 
 def clock(minutes: int) -> str:
@@ -32,13 +60,16 @@ def clock(minutes: int) -> str:
     return f"{time} (+{days}d)" if days else time
 
 
-def _assess(request: Request, tech: Technician) -> tuple[list[Option], tuple[str, ...]]:
-    if request.required_skill not in tech.skills:
-        return [], (f"missing skill {request.required_skill}",)
+def _assess(
+    request: Request, tech: Technician,
+) -> tuple[list[Option], tuple[str, ...], tuple[Attempt, ...]]:
+    if not request.qualified(tech):
+        return [], (f"missing skill {request.required_skill}",), ()
 
     opens, closes = request.customer_window
     options = []
     reasons = []
+    attempts = []
     for free_from, free_until in tech.availability:
         depart = max(request.earliest_departure, free_from)
         if depart >= free_until:
@@ -49,16 +80,14 @@ def _assess(request: Request, tech: Technician) -> tuple[list[Option], tuple[str
         back = finish + tech.return_minutes
 
         # A later departure can never improve either deadline in this period.
-        issues = []
-        if finish > closes:
-            issues.append(f"finish {clock(finish)} ({finish - closes} min past customer window)")
-        if back > free_until:
-            delays = []
-            if free_until < tech.shift[1]:
-                delays.append(f"{back - free_until} min past availability")
-            if back > tech.shift[1]:
-                delays.append(f"{back - tech.shift[1]} min overtime")
-            issues.append(f"back {clock(back)} ({', '.join(delays)})")
+        trip = Attempt(
+            depart, arrive, start, finish, back,
+            customer_late=max(0, finish - closes),
+            past_availability=max(0, back - free_until) if free_until < tech.shift[1] else 0,
+            overtime=max(0, back - tech.shift[1]),
+        )
+        attempts.append(trip)
+        issues = trip.issues()
         if issues:
             reasons.append(f"free {clock(free_from)}-{clock(free_until)}: {', '.join(issues)}")
             continue
@@ -71,22 +100,23 @@ def _assess(request: Request, tech: Technician) -> tuple[list[Option], tuple[str
 
     if not options and not reasons:
         reasons.append(f"unavailable at or after {clock(request.earliest_departure)}")
-    return options, tuple(reasons)
+    return options, tuple(reasons), tuple(attempts)
 
 
 def plan(data: dict, *, earliest: str | None = None) -> Comparison:
     """Check all supplied technicians without assigning a visit or approving overtime."""
     request = parse_request(data, earliest)
-    qualified = (t for t in request.technicians if request.required_skill in t.skills)
+    qualified = (t for t in request.technicians if request.qualified(t))
     nearest = min(qualified, key=lambda t: (t.outbound_minutes, t.id), default=None)
 
     options = []
     excluded = {}
+    attempts = {}
     for tech in sorted(request.technicians, key=lambda t: t.id):
-        trips, reasons = _assess(request, tech)
+        trips, reasons, attempts[tech.id] = _assess(request, tech)
         if trips:
             options.extend(trips)
         else:
             excluded[tech.id] = reasons
     options.sort(key=lambda t: (t.back, t.technician, t.depart))
-    return Comparison(request, nearest, tuple(options), excluded)
+    return Comparison(request, nearest, tuple(options), excluded, attempts)
