@@ -57,6 +57,19 @@ Compare the planned and forecast times for six visits. Try a finish
 of **13:00** and then **13:01** to see when the locked start first slips.
 [Explore the simulated team day and try an absence](docs/team-day.md).
 
+## Find a recovery plan
+
+Technician 11 is absent. Who can cover the Hall repair without moving
+the locked Gate appointment?
+
+```sh
+python -m planner.day cases/hall-repair.json --absent 11 --recover
+```
+
+Both options keep all four visits. Sending technician 33 changes just
+one appointment. Sending 22 saves five driving minutes but also delays
+the Pool visit. [Compare the options and see how they rank](docs/recovery.md).
+
 ## Check a proposed change
 
 Move the Market repair to technician 38 while keeping the Clinic

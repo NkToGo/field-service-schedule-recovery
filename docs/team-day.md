@@ -49,8 +49,9 @@ replaces the expected finish of a visit already underway with a later
 time on the same day. Interrupting active service, rerouting visits and
 approving changes are outside this forecast.
 
-To try a different technician or service time, [check a separate
-proposal](check-schedule.md) against the original day and disruption.
+To try a different technician or service time, [find recovery options](recovery.md)
+or [check a separate proposal](check-schedule.md) against the original day
+and disruption.
 
 ## Supply a team schedule
 

@@ -8,6 +8,7 @@ from .. import clock
 from ..__main__ import _unique_fields
 from . import Day, ProjectedVisit, Route, forecast, parse_day
 from .check import Check, check
+from .recovery import Recovery, recover
 
 
 def _impact(stop: ProjectedVisit) -> str:
@@ -47,23 +48,57 @@ def display(day: Day, routes: tuple[Route, ...]):
     print("\nForecast only. No assignments changed. No overtime approved.")
 
 
-def display_check(day: Day, result: Check):
-    print(f"Simulated proposal | {clock(day.now)} | {result.status.upper()}")
+def _changes(day: Day, result: Check):
+    sites = {v.id: v.location for v in day.visits}
     for move in result.changes:
         print(f"  {move.visit} proposed | Tech {move.before.technician} at {clock(move.before.start)}"
-              f" -> Tech {move.proposed.technician} at {clock(move.proposed.start)}")
+              f" -> Tech {move.proposed.technician} at {clock(move.proposed.start)} | {sites[move.visit]}")
     for name in result.uncovered:
-        print(f"  {name} uncovered")
-    for issue in result.issues:
+        print(f"  {name} uncovered | {sites[name]}")
+
+
+def _issues(issues):
+    for issue in issues:
         target = f" {issue.visit}" if issue.visit else ""
         if issue.locked:
             target += " [LOCKED]"
         print(f"  Tech {issue.technician}{target} | {issue.code} | {issue.detail}")
+
+
+def display_check(day: Day, result: Check):
+    print(f"Simulated proposal | {clock(day.now)} | {result.status.upper()}")
+    _changes(day, result)
+    _issues(result.issues)
     if not result.issues:
         for trip in result.returns:
             print(f"  Tech {trip.technician} | return to {day.depot} {clock(trip.back)} | "
                   f"overtime {trip.overtime} min of {trip.limit} min allowed")
     print("Check only. No assignments changed. No overtime approved.")
+
+
+def display_recovery(day: Day, recovery: Recovery, absent, overrun):
+    event = f"Tech {absent} absent" if absent is not None else f"{overrun[0]} ends at {overrun[1]}"
+    print(f"Simulated recovery | {clock(day.now)} | {event} | regular shifts")
+    if not recovery.options:
+        print("BLOCKED | No plan keeps all commitments within shift.")
+        if absent is not None:
+            print("  Visits without their original technician | " +
+                  ", ".join(v.id for v in day.route(absent)))
+        print("  Checking locked and in-progress visits alone")
+        _issues(recovery.conflicts)
+    for index, option in enumerate(recovery.options, 1):
+        plan, review = option.plan, option.review
+        print(f"\n{index}. {review.status.upper()} | {len(plan.stops)}/{len(day.visits)} visits covered"
+              f" | {plan.changed} changed | {plan.start_change_minutes} min of start changes"
+              f" | {plan.drive_minutes} min driving")
+        _changes(day, review)
+        if plan.stops and not review.changes:
+            print("  All covered visits keep their technician and start.")
+        if review.returns:
+            print("  Depot returns | " + " | ".join(
+                f"Tech {trip.technician} at {clock(trip.back)}" for trip in review.returns
+            ))
+    print("\nNo assignments changed. No overtime approved.")
 
 
 def _read(path):
@@ -78,8 +113,11 @@ def main():
                        help="unavailable for the rest of the day")
     event.add_argument("--overrun", action="append", nargs=2, metavar=("VISIT", "HH:MM"),
                        help="new finish time for work in progress")
-    parser.add_argument("--check", action="append", type=Path, metavar="PROPOSAL",
-                        help="check proposed assignments against the original day and disruption")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="append", type=Path, metavar="PROPOSAL",
+                      help="check proposed assignments against the original day and disruption")
+    mode.add_argument("--recover", action="store_true",
+                      help="rank independently checked alternatives within regular shifts")
     parser.add_argument("--overtime-limit", action="append", nargs=2, type=int,
                         metavar=("TECH", "MINUTES"), help="simulate an existing allowance with --check")
     args = parser.parse_args()
@@ -93,7 +131,9 @@ def main():
         day = parse_day(_read(args.case))
         absent = args.absent[0] if args.absent else None
         overrun = tuple(args.overrun[0]) if args.overrun else None
-        if args.check:
+        if args.recover:
+            recovery = recover(day, absent=absent, overrun=overrun)
+        elif args.check:
             limits = {}
             for number, minutes in args.overtime_limit or []:
                 if number in limits:
@@ -102,8 +142,13 @@ def main():
             result = check(day, _read(args.check[0]), absent=absent, overrun=overrun, overtime=limits)
         else:
             routes = forecast(day, absent=absent, overrun=overrun)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, RuntimeError) as error:
         parser.error(str(error))
+    if args.recover:
+        display_recovery(day, recovery, absent, overrun)
+        if not recovery.options or recovery.options[0].review.uncovered:
+            parser.exit(1)
+        return
     if args.check:
         display_check(day, result)
         if result.status != "complete":

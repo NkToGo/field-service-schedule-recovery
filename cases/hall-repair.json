@@ -1,0 +1,34 @@
+{
+  "now": "12:40",
+  "depot": "Depot",
+  "technicians": [
+    {"id": 11, "skills": ["motor"], "shift": ["08:00", "16:00"], "location": "Depot"},
+    {"id": 22, "skills": ["pump", "motor"], "shift": ["08:00", "15:00"], "location": "Shop"},
+    {"id": 33, "skills": ["motor"], "shift": ["13:00", "16:00"], "location": "Depot"}
+  ],
+  "visits": [
+    {
+      "id": "P1", "location": "Hall", "required_skill": "motor", "duration_minutes": 30,
+      "customer_window": ["13:00", "14:00"], "technician": 11, "start": "13:00", "locked": false
+    },
+    {
+      "id": "P2", "location": "Shop", "required_skill": "pump", "duration_minutes": 30,
+      "customer_window": ["12:00", "13:40"], "technician": 22, "start": "12:20", "locked": true
+    },
+    {
+      "id": "P3", "location": "Pool", "required_skill": "pump", "duration_minutes": 30,
+      "customer_window": ["13:10", "14:30"], "technician": 22, "start": "13:40", "locked": false
+    },
+    {
+      "id": "P4", "location": "Gate", "required_skill": "motor", "duration_minutes": 20,
+      "customer_window": ["14:00", "14:30"], "technician": 33, "start": "14:00", "locked": true
+    }
+  ],
+  "travel_minutes": {
+    "Depot": {"Depot": 0,  "Hall": 10, "Shop": 12, "Pool": 14, "Gate": 15},
+    "Hall":  {"Depot": 12, "Hall": 0,  "Shop": 11, "Pool": 15, "Gate": 15},
+    "Shop":  {"Depot": 14, "Hall": 10, "Shop": 0,  "Pool": 20, "Gate": 21},
+    "Pool":  {"Depot": 10, "Hall": 14, "Shop": 19, "Pool": 0,  "Gate": 16},
+    "Gate":  {"Depot": 15, "Hall": 18, "Shop": 22, "Pool": 14, "Gate": 0}
+  }
+}
