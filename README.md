@@ -57,6 +57,19 @@ Compare the planned and forecast times for six visits. Try a finish
 of **13:00** and then **13:01** to see when the locked start first slips.
 [Explore the simulated team day and try an absence](docs/team-day.md).
 
+## Check a proposed change
+
+Move the Market repair to technician 38 while keeping the Clinic
+appointment locked. Check the revised plan against the original day.
+
+```sh
+python -m planner.day cases/team-day.json --overrun V101 13:00 --check cases/move-market.json
+```
+
+The proposal passes at 13:00. Change the finish to **13:01** and the
+checker shows why the Clinic appointment is unreachable.
+[Check coverage, travel and overtime](docs/check-schedule.md).
+
 ## How well did the rules and the AI agent interpret updates?
 
 Simple rules gave a fully correct answer on **8 of 12** simulated

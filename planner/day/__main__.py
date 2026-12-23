@@ -7,6 +7,7 @@ from pathlib import Path
 from .. import clock
 from ..__main__ import _unique_fields
 from . import Day, ProjectedVisit, Route, forecast, parse_day
+from .check import Check, check
 
 
 def _impact(stop: ProjectedVisit) -> str:
@@ -46,6 +47,29 @@ def display(day: Day, routes: tuple[Route, ...]):
     print("\nForecast only. No assignments changed. No overtime approved.")
 
 
+def display_check(day: Day, result: Check):
+    print(f"Simulated proposal | {clock(day.now)} | {result.status.upper()}")
+    for move in result.changes:
+        print(f"  {move.visit} proposed | Tech {move.before.technician} at {clock(move.before.start)}"
+              f" -> Tech {move.proposed.technician} at {clock(move.proposed.start)}")
+    for name in result.uncovered:
+        print(f"  {name} uncovered")
+    for issue in result.issues:
+        target = f" {issue.visit}" if issue.visit else ""
+        if issue.locked:
+            target += " [LOCKED]"
+        print(f"  Tech {issue.technician}{target} | {issue.code} | {issue.detail}")
+    if not result.issues:
+        for trip in result.returns:
+            print(f"  Tech {trip.technician} | return to {day.depot} {clock(trip.back)} | "
+                  f"overtime {trip.overtime} min of {trip.limit} min allowed")
+    print("Check only. No assignments changed. No overtime approved.")
+
+
+def _read(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=_unique_fields)
+
+
 def main():
     parser = argparse.ArgumentParser(prog="python -m planner.day", description=__doc__, allow_abbrev=False)
     parser.add_argument("case", type=Path, help="path to the original team schedule")
@@ -54,17 +78,37 @@ def main():
                        help="unavailable for the rest of the day")
     event.add_argument("--overrun", action="append", nargs=2, metavar=("VISIT", "HH:MM"),
                        help="new finish time for work in progress")
+    parser.add_argument("--check", action="append", type=Path, metavar="PROPOSAL",
+                        help="check proposed assignments against the original day and disruption")
+    parser.add_argument("--overtime-limit", action="append", nargs=2, type=int,
+                        metavar=("TECH", "MINUTES"), help="simulate an existing allowance with --check")
     args = parser.parse_args()
     if len(args.absent or args.overrun or []) > 1:
         parser.error("supply only one disruption")
+    if args.check and len(args.check) > 1:
+        parser.error("supply only one proposal")
+    if args.overtime_limit and not args.check:
+        parser.error("--overtime-limit requires --check")
     try:
-        text = args.case.read_text(encoding="utf-8-sig")
-        day = parse_day(json.loads(text, object_pairs_hook=_unique_fields))
+        day = parse_day(_read(args.case))
         absent = args.absent[0] if args.absent else None
         overrun = tuple(args.overrun[0]) if args.overrun else None
-        routes = forecast(day, absent=absent, overrun=overrun)
+        if args.check:
+            limits = {}
+            for number, minutes in args.overtime_limit or []:
+                if number in limits:
+                    raise ValueError(f"duplicate overtime limit for technician {number}")
+                limits[number] = minutes
+            result = check(day, _read(args.check[0]), absent=absent, overrun=overrun, overtime=limits)
+        else:
+            routes = forecast(day, absent=absent, overrun=overrun)
     except (OSError, ValueError) as error:
         parser.error(str(error))
+    if args.check:
+        display_check(day, result)
+        if result.status != "complete":
+            parser.exit(1)
+        return
     display(day, routes)
 
 

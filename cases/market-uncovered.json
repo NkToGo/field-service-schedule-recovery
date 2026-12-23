@@ -1,0 +1,10 @@
+{
+  "assignments": [
+    {"visit": "V101", "technician": 14, "start": "12:15"},
+    {"visit": "V102", "technician": 14, "start": "13:15"},
+    {"visit": "V103", "technician": 14, "start": "14:00"},
+    {"visit": "V201", "technician": 27, "start": "13:00"},
+    {"visit": "V202", "technician": 27, "start": "14:15"}
+  ],
+  "uncovered": ["V301"]
+}

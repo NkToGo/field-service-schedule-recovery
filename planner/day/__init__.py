@@ -182,9 +182,8 @@ def parse_day(data: dict) -> Day:
     return day
 
 
-def forecast(day: Day, *, absent: int | None = None,
-             overrun: tuple[str, str] | None = None) -> tuple[Route, ...]:
-    """Keep the original order and commitments. Project times without approving changes."""
+def _disruption(day: Day, absent: int | None, overrun: tuple[str, str] | None) -> dict[str, int]:
+    """Validate the event and return any new finish time for work in progress."""
     if absent is not None and overrun is not None:
         raise ValueError("choose one absence or one overrun")
     if absent is not None:
@@ -206,7 +205,13 @@ def forecast(day: Day, *, absent: int | None = None,
         if until <= delayed.finish:
             raise ValueError(f"{name} must finish later than {clock(delayed.finish)}")
         finishes[name] = until
+    return finishes
 
+
+def forecast(day: Day, *, absent: int | None = None,
+             overrun: tuple[str, str] | None = None) -> tuple[Route, ...]:
+    """Keep the original order and commitments. Project times without approving changes."""
+    finishes = _disruption(day, absent, overrun)
     routes = []
     for tech in day.technicians:
         visits = day.route(tech.id)
