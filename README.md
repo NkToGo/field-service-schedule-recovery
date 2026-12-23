@@ -44,6 +44,19 @@ The nearest qualified technician would need **10 minutes of overtime**.
 Two others can cover the job. At 12:56 the last option has just closed.
 [See the departure ranges and try your own simulation](docs/planner.md).
 
+## See how a delay affects the next visits
+
+Technician 14 is still working at the Mill. Can they make a locked
+13:15 appointment at the Clinic and get back before shift end?
+
+```sh
+python -m planner.day cases/team-day.json --overrun V101 13:25
+```
+
+Compare the planned and forecast times for six visits. Try a finish
+of **13:00** and then **13:01** to see when the locked start first slips.
+[Explore the simulated team day and try an absence](docs/team-day.md).
+
 ## How well did the rules and the AI agent interpret updates?
 
 Simple rules gave a fully correct answer on **8 of 12** simulated

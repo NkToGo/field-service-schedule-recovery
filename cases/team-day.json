@@ -1,0 +1,42 @@
+{
+  "now": "12:40",
+  "depot": "Depot",
+  "technicians": [
+    {"id": 14, "skills": ["pump", "motor"], "shift": ["07:15", "15:15"], "location": "Mill"},
+    {"id": 27, "skills": ["pump"], "shift": ["08:00", "16:00"], "location": "Depot"},
+    {"id": 38, "skills": ["motor", "pump"], "shift": ["13:00", "17:00"], "location": "Depot"}
+  ],
+  "visits": [
+    {
+      "id": "V101", "location": "Mill", "required_skill": "pump", "duration_minutes": 40,
+      "customer_window": ["12:00", "13:20"], "technician": 14, "start": "12:15", "locked": true
+    },
+    {
+      "id": "V102", "location": "Clinic", "required_skill": "pump", "duration_minutes": 30,
+      "customer_window": ["13:15", "14:00"], "technician": 14, "start": "13:15", "locked": true
+    },
+    {
+      "id": "V103", "location": "Market", "required_skill": "motor", "duration_minutes": 45,
+      "customer_window": ["14:00", "15:00"], "technician": 14, "start": "14:00", "locked": false
+    },
+    {
+      "id": "V201", "location": "School", "required_skill": "pump", "duration_minutes": 30,
+      "customer_window": ["12:50", "14:10"], "technician": 27, "start": "13:00", "locked": false
+    },
+    {
+      "id": "V202", "location": "Mill", "required_skill": "pump", "duration_minutes": 30,
+      "customer_window": ["14:00", "15:00"], "technician": 27, "start": "14:15", "locked": true
+    },
+    {
+      "id": "V301", "location": "Market", "required_skill": "motor", "duration_minutes": 30,
+      "customer_window": ["13:00", "14:00"], "technician": 38, "start": "13:20", "locked": false
+    }
+  ],
+  "travel_minutes": {
+    "Depot":  {"Depot": 0,  "Mill": 18, "Clinic": 14, "Market": 20, "School": 12},
+    "Mill":   {"Depot": 16, "Mill": 0,  "Clinic": 15, "Market": 18, "School": 10},
+    "Clinic": {"Depot": 12, "Mill": 22, "Clinic": 0,  "Market": 10, "School": 14},
+    "Market": {"Depot": 15, "Mill": 17, "Clinic": 12, "Market": 0,  "School": 18},
+    "School": {"Depot": 14, "Mill": 12, "Clinic": 17, "Market": 16, "School": 0}
+  }
+}
