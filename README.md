@@ -65,3 +65,5 @@ scheduling and optional local AI assistant.
 The [report comparison protocol](docs/report-comparison.md) defines how
 to test a local agent against simple rules. Run `python -m evaluation`
 to check the simulated inputs without starting a model.
+The [local runner guide](docs/evaluation-runner.md) shows how to practice
+on a separate visit and review the saved outcomes.

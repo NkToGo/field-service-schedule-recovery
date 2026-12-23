@@ -7,21 +7,8 @@ from unittest.mock import patch
 
 from evaluation import rules
 from evaluation.__main__ import ROOT, SOURCES, check, slots, verify_file
+from evaluation.practice import visit
 from evaluation.protocol import Briefing, decode
-
-
-def visit():
-    # Separate practice roster and messages for tool, rules and grader tests.
-    tech = {
-        "id": 7, "skills": ["lift"], "shift": ["08:00", "15:00"],
-        "availability": [["09:00", "09:30"], ["10:00", "10:40"]],
-        "outbound_minutes": 5, "return_minutes": 5,
-    }
-    return {
-        "earliest_departure": "09:00", "required_skill": "lift",
-        "duration_minutes": 20, "customer_window": ["09:00", "11:00"],
-        "technicians": [tech, dict(tech, id=8, skills=["other"])],
-    }
 
 
 class PreparationTests(unittest.TestCase):
