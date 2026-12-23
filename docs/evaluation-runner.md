@@ -4,6 +4,9 @@ The [protocol](report-comparison.md) defines the two readers, the scoring
 rules and the limits. The runner works on simulations. It cannot change
 a schedule or contact anyone.
 
+The measured comparison is complete. [Review the paired results](report-results.md)
+to check the scores offline without launching another run.
+
 ## Check the runner without a model
 
 From a Git checkout with Python 3.10 or later, run the preflight and the
@@ -42,8 +45,9 @@ starts a new conversation. The server stops on exit or a handled interrupt.
 
 ## Reserve the comparison once
 
-**Use this command only for the measured run.** Start from a clean Git
-checkout. Keep the checkout and runtime files unchanged during execution.
+The following command documents how the published comparison was run.
+It requires a clean Git checkout and unchanged runtime files. A separate
+run cannot replace any of the published outcomes.
 
 ```sh
 python -m evaluation.runner measure --model "MODEL_FILE" --engine "ENGINE_DIRECTORY" --vendor "CUDA_DIRECTORY"

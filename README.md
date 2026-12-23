@@ -44,6 +44,14 @@ The nearest qualified technician would need **10 minutes of overtime**.
 Two others can cover the job. At 12:56 the last option has just closed.
 [See the departure ranges and try your own simulation](docs/planner.md).
 
+## How well did the rules and the AI agent interpret updates?
+
+Simple rules gave a fully correct answer on **8 of 12** simulated
+technician reports. The local AI agent did so on **2 of 12**. The rules
+flagged all four reports that needed clarification and sent four clear
+reports to the dispatcher unnecessarily.
+[Compare the decisions and response times](docs/report-results.md).
+
 ## Check the reference case and run the tests
 
 [Task 1181](cases/task-1181/README.md#source) uses published scheduling

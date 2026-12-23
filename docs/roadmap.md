@@ -23,6 +23,11 @@ and show a clear outcome when nobody fits. Compare a live local agent with
 simple rules on a fixed set of reports. Record errors, referrals, latency
 and tool failures. Keep the scheduling checks usable without a model.
 
+The [one-visit planner](planner.md) and [interactive timeline](../README.md#open-the-interactive-timeline)
+run offline. The [12-report comparison](report-results.md) favored
+simple rules with dispatcher review. The agent remains an evaluation
+option only.
+
 ## 2. Recover the rest of the day
 
 Handle multiple jobs, occupied technicians and locked appointments.
