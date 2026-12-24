@@ -96,6 +96,20 @@ The proposal passes at 13:00. Change the finish to **13:01** and the
 checker shows why the Clinic appointment is unreachable.
 [Check coverage, travel and overtime](docs/check-schedule.md).
 
+## Approve a recovery and reopen it
+
+After reviewing the Market proposal above, save a local simulation with
+the 13:00 finish. Reopen it to see each visit before and after the change.
+
+```sh
+python -m planner.day cases/team-day.json --overrun V101 13:00 --approve cases/move-market.json local/market.json
+python -m planner.day local/market.json --reopen
+```
+
+Approval rechecks the proposal and creates a new file. An existing file
+stays untouched. No technician is dispatched and no customer is contacted.
+[Select a recovery option, authorize overtime or keep work open](docs/decisions.md).
+
 ## How well did the rules and the AI agent interpret updates?
 
 Simple rules gave a fully correct answer on **8 of 12** simulated

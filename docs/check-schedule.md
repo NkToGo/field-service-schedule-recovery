@@ -75,6 +75,7 @@ if 38's shift ended at 15:10, the 15:15 return in the first example would
 require all five minutes. An allowance cannot extend a customer window.
 This local check grants no approval and saves no changes. To find out
 how much time a recovery would need, [compare possible overtime requests](overtime.md).
+To save a reviewed proposal, [simulate approval and reopen the decision](decisions.md).
 
 ## Check from Python
 

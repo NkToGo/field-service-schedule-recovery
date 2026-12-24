@@ -25,6 +25,9 @@ at 12:50, drives ten minutes and finishes the Hall repair at 13:30. The
 15-minute drive to the Pool pushes that start back by five minutes.
 The extra customer change puts this option second despite less driving.
 
+To keep a specific choice for review, [export the proposal and simulate
+dispatcher approval](decisions.md).
+
 ## Try a delay, a coverage gap and a broken commitment
 
 Each command starts from the original schedule. The last two examples

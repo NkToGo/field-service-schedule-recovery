@@ -1,4 +1,4 @@
-"""Inspect a simulated team's remaining visits with an optional absence or overrun."""
+"""Inspect, recover and approve the rest of a simulated team day."""
 
 import argparse
 import json
@@ -6,8 +6,10 @@ from pathlib import Path
 
 from .. import clock
 from ..__main__ import _unique_fields
+from ..inputs import _time
 from . import Day, ProjectedVisit, Route, forecast, parse_day
 from .check import Check, check
+from .decision import Decision, Rejected, approve, export_proposal, reopen
 from .recovery import Option, Recovery, recover
 
 
@@ -123,8 +125,12 @@ def _show_requests(day: Day, recovery: Recovery, caps: dict[int, int]):
             print("  Restores a plan that keeps all fixed commitments.")
 
 
+def _event(absent, overrun):
+    return f"Tech {absent} absent" if absent is not None else f"{overrun[0]} ends at {overrun[1]}"
+
+
 def display_recovery(day: Day, recovery: Recovery, absent, overrun, caps):
-    event = f"Tech {absent} absent" if absent is not None else f"{overrun[0]} ends at {overrun[1]}"
+    event = _event(absent, overrun)
     print(f"Simulated recovery | {clock(day.now)} | {event} | regular shifts")
     if not recovery.options:
         print("BLOCKED | No plan keeps all commitments within shift.")
@@ -140,13 +146,46 @@ def display_recovery(day: Day, recovery: Recovery, absent, overrun, caps):
     print("\nNo assignments changed. No overtime approved.")
 
 
+def display_decision(decision: Decision, path: Path, action: str):
+    day, review = decision.before, decision.review
+    event = _event(decision.absent, decision.overrun)
+    print(f"{action} simulated approval | {path} | {decision.approved_at}")
+    print(f"Snapshot {clock(day.now)} | {event} | {review.status.upper()}")
+    print("Visit | Site | Before -> After")
+    assignments = {a["visit"]: a for a in decision.after["assignments"]}
+    for v in day.visits:
+        before = f"Tech {v.technician} {clock(v.start)}-{clock(v.finish)}"
+        row = assignments.get(v.id)
+        if row is None:
+            after = "uncovered | needs rescheduling"
+        else:
+            finish = clock(_time(row["start"], "start") + v.duration_minutes)
+            if decision.overrun and v.id == decision.overrun[0]:
+                finish = decision.overrun[1]
+            after = f"Tech {row['technician']} {row['start']}-{finish}"
+        print(f"{v.id} | {v.location} | {before} -> {after}")
+    for trip in review.returns:
+        print(f"Tech {trip.technician} | back {clock(trip.back)} | overtime {trip.overtime} min"
+              f" of {trip.limit} min authorized")
+    print("Local simulation only. No technician dispatched or customer contacted.")
+
+
 def _read(path):
     return json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=_unique_fields)
 
 
-def main():
+def _limits(entries):
+    limits = {}
+    for number, minutes in entries or []:
+        if number in limits:
+            raise ValueError(f"duplicate overtime limit for technician {number}")
+        limits[number] = minutes
+    return limits
+
+
+def _arguments():
     parser = argparse.ArgumentParser(prog="python -m planner.day", description=__doc__, allow_abbrev=False)
-    parser.add_argument("case", type=Path, help="path to the original team schedule")
+    parser.add_argument("case", type=Path, help="original schedule, or saved decision with --reopen")
     event = parser.add_mutually_exclusive_group()
     event.add_argument("--absent", action="append", type=int, metavar="TECH",
                        help="unavailable for the rest of the day")
@@ -157,10 +196,19 @@ def main():
                       help="check proposed assignments against the original day and disruption")
     mode.add_argument("--recover", action="store_true",
                       help="rank independently checked alternatives within regular shifts")
+    mode.add_argument("--approve", action="append", nargs=2, metavar=("PROPOSAL", "DECISION"),
+                      help="recheck and save a simulated approval in a new file")
+    mode.add_argument("--reopen", action="store_true", help="inspect and recheck a saved decision")
+    parser.add_argument("--export", action="append", nargs=3, metavar=("KIND", "NUMBER", "FILE"),
+                        help="save one proposal from --recover (kind: option or request)")
     parser.add_argument("--consider-overtime", action="append", nargs=2, type=int,
                         metavar=("TECH", "MINUTES"), help="compare possible requests with --recover")
     parser.add_argument("--overtime-limit", action="append", nargs=2, type=int,
                         metavar=("TECH", "MINUTES"), help="simulate an existing allowance with --check")
+    parser.add_argument("--authorize-overtime", action="append", nargs=2, type=int,
+                        metavar=("TECH", "MINUTES"), help="explicit simulated allowance for --approve")
+    parser.add_argument("--reschedule", action="append", metavar="VISIT",
+                        help="acknowledge a visit left uncovered by --approve")
     args = parser.parse_args()
     if len(args.absent or args.overrun or []) > 1:
         parser.error("supply only one disruption")
@@ -170,25 +218,54 @@ def main():
         parser.error("--overtime-limit requires --check")
     if args.consider_overtime and not args.recover:
         parser.error("--consider-overtime requires --recover")
+    if args.export and (not args.recover or len(args.export) != 1):
+        parser.error("supply one --export with --recover")
+    if args.approve and len(args.approve) != 1:
+        parser.error("supply only one approval")
+    if (args.authorize_overtime or args.reschedule) and not args.approve:
+        parser.error("--authorize-overtime and --reschedule require --approve")
+    if args.reopen and (args.absent or args.overrun):
+        parser.error("--reopen uses the saved disruption")
+    return parser, args
+
+
+def main():
+    parser, args = _arguments()
     try:
-        day = parse_day(_read(args.case))
+        if args.reopen:
+            display_decision(reopen(args.case), args.case, "Reopened")
+            return
+        original = _read(args.case)
         absent = args.absent[0] if args.absent else None
         overrun = tuple(args.overrun[0]) if args.overrun else None
-        limits = {}
-        for number, minutes in args.consider_overtime or args.overtime_limit or []:
-            if number in limits:
-                raise ValueError(f"duplicate overtime limit for technician {number}")
-            limits[number] = minutes
+        if args.approve:
+            proposal, output = map(Path, args.approve[0])
+            decision = approve(output, original, _read(proposal), absent=absent, overrun=overrun,
+                               overtime=_limits(args.authorize_overtime), reschedule=tuple(args.reschedule or []))
+            display_decision(decision, output, "Saved")
+            return
+        day = parse_day(original)
         if args.recover:
+            limits = _limits(args.consider_overtime)
             recovery = recover(day, absent=absent, overrun=overrun, consider_overtime=limits)
+            if args.export:
+                kind, index, filename = args.export[0]
+                export_proposal(Path(filename), recovery, kind, int(index))
         elif args.check:
-            result = check(day, _read(args.check[0]), absent=absent, overrun=overrun, overtime=limits)
+            result = check(day, _read(args.check[0]), absent=absent, overrun=overrun,
+                           overtime=_limits(args.overtime_limit))
         else:
             routes = forecast(day, absent=absent, overrun=overrun)
+    except Rejected as error:
+        parser.exit(1, f"Decision rejected | {error}\n")
+    except FileExistsError as error:
+        parser.exit(1, f"Existing file left unchanged | {error.filename2 or error.filename}\n")
     except (OSError, ValueError, RuntimeError) as error:
         parser.error(str(error))
     if args.recover:
         display_recovery(day, recovery, absent, overrun, limits)
+        if args.export:
+            print(f"Exported {kind} {index} to {filename} for review only.")
         if not recovery.options or recovery.options[0].review.uncovered:
             parser.exit(1)
         return

@@ -93,3 +93,4 @@ assert check(day, proposal, absent=7, overtime={42: 5, 56: 12}).status == "compl
 
 The proposal carries only assignments and uncovered visits. Its original
 review continues to show zero minutes authorized after either simulation.
+To record a decision, [review the request and authorize the minutes separately](decisions.md#authorize-overtime).
