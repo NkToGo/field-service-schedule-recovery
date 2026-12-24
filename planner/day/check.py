@@ -80,11 +80,12 @@ def _assignments(proposal, staff, visits):
     return entries
 
 
-def _limits(staff, overtime):
+def _overtime_limits(staff, overtime):
+    """Validate the scope of a per-technician limit, whether proposed or allowed."""
     if overtime is None:
         return {}
     if not isinstance(overtime, dict):
-        raise ValueError("overtime must map technician IDs to authorized minutes")
+        raise ValueError("overtime must map technician IDs to minutes")
     for number, minutes in overtime.items():
         _integer(number, "overtime technician")
         if number not in staff:
@@ -144,7 +145,7 @@ def check(day: Day, proposal: dict, *, absent: int | None = None,
     """Check a complete accounting of visits. Authorization comes only from the caller."""
     finishes = _disruption(day, absent, overrun)
     staff = {tech.id: tech for tech in day.technicians}
-    limits = _limits(staff, overtime)
+    limits = _overtime_limits(staff, overtime)
     entries = _assignments(proposal, staff, {v.id for v in day.visits})
     stops = {number: [] for number in staff}
     issues = []

@@ -57,7 +57,8 @@ Use the [team-day input format](team-day.md) with one absence or one
 overrun. Recovery accepts at most **four technicians and eight visits,
 including at most four flexible visits**. These bounds keep the search
 small enough to examine all eligible allocations offline. Larger days
-are rejected in full. Recovery uses regular shifts only.
+are rejected in full. Recovery uses regular shifts by default. To see
+whether extra time would save a visit, [compare overtime requests](overtime.md).
 
 Work in progress keeps its technician, location and start, with any
 reported overrun included. Locked appointments must keep both technician
@@ -75,7 +76,7 @@ and start. Among plans meeting those requirements, compare in this order.
    technician number, visit ID and start. List technicians in numeric
    order and their stops in time order.
 
-The planner returns up to three options at the highest coverage. Each
+The planner returns up to three regular-shift options at the highest coverage. Each
 uses a distinct allocation of visits to technicians or to the uncovered
 list. For each allocation it keeps the best order and timing.
 

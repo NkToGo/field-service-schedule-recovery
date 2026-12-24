@@ -70,6 +70,19 @@ Both options keep all four visits. Sending technician 33 changes just
 one appointment. Sending 22 saves five driving minutes but also delays
 the Pool visit. [Compare the options and see how they rank](docs/recovery.md).
 
+## Would five minutes of overtime save a visit?
+
+With technician 7 absent, two repairs need rescheduling. Compare the
+regular shifts with possible overtime for technicians 42 and 56.
+
+```sh
+python -m planner.day cases/late-repairs.json --absent 7 --recover --consider-overtime 42 10 --consider-overtime 56 15
+```
+
+Five extra minutes would cover the Hall repair. Another twelve would
+cover the Pool visit. The simulation exits with code 1 because regular
+shifts leave two visits uncovered. [Try smaller limits](docs/overtime.md).
+
 ## Check a proposed change
 
 Move the Market repair to technician 38 while keeping the Clinic

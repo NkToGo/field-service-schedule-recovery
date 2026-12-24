@@ -8,7 +8,7 @@ from .. import clock
 from ..__main__ import _unique_fields
 from . import Day, ProjectedVisit, Route, forecast, parse_day
 from .check import Check, check
-from .recovery import Recovery, recover
+from .recovery import Option, Recovery, recover
 
 
 def _impact(stop: ProjectedVisit) -> str:
@@ -48,13 +48,14 @@ def display(day: Day, routes: tuple[Route, ...]):
     print("\nForecast only. No assignments changed. No overtime approved.")
 
 
-def _changes(day: Day, result: Check):
+def _changes(day: Day, result: Check, *, reschedule=False):
     sites = {v.id: v.location for v in day.visits}
     for move in result.changes:
         print(f"  {move.visit} proposed | Tech {move.before.technician} at {clock(move.before.start)}"
               f" -> Tech {move.proposed.technician} at {clock(move.proposed.start)} | {sites[move.visit]}")
     for name in result.uncovered:
-        print(f"  {name} uncovered | {sites[name]}")
+        action = " | needs rescheduling" if reschedule else ""
+        print(f"  {name} uncovered | {sites[name]}{action}")
 
 
 def _issues(issues):
@@ -76,7 +77,53 @@ def display_check(day: Day, result: Check):
     print("Check only. No assignments changed. No overtime approved.")
 
 
-def display_recovery(day: Day, recovery: Recovery, absent, overrun):
+def _show_option(day: Day, option: Option, label: str):
+    plan, review = option.plan, option.review
+    print(f"\n{label} | {len(plan.stops)}/{len(day.visits)} visits covered"
+          f" | {plan.changed} changed | {plan.start_change_minutes} min of start changes"
+          f" | {plan.drive_minutes} min driving")
+    _changes(day, review, reschedule=True)
+    if plan.stops and not review.changes:
+        print("  All covered visits keep their technician and start.")
+    on_time = [f"Tech {r.technician} at {clock(r.back)}" for r in review.returns if not r.overtime]
+    if on_time:
+        print("  Depot returns | " + " | ".join(on_time))
+    for trip in review.returns:
+        if trip.overtime:
+            print(f"  Tech {trip.technician} needs {trip.overtime} min"
+                  f" | shift ends {clock(trip.back - trip.overtime)} | back {clock(trip.back)}")
+
+
+def _show_requests(day: Day, recovery: Recovery, caps: dict[int, int]):
+    print("\nOvertime comparison | " + " | ".join(
+        f"Tech {number} up to {cap} min" for number, cap in sorted(caps.items())
+    ))
+    if not recovery.requests:
+        if not recovery.options:
+            print("  Fixed commitments still cannot be met within these limits.")
+        elif recovery.options[0].review.uncovered:
+            print("  No additional visits fit within these limits.")
+        else:
+            print("  Regular shifts already cover all visits.")
+        return
+
+    for index, option in enumerate(recovery.requests, 1):
+        minutes = sum(option.overtime_needed.values())
+        _show_option(day, option, f"Request {index} IF APPROVED | {minutes} min total overtime")
+        if recovery.options:
+            before = recovery.options[0].review.uncovered
+            after = option.review.uncovered
+            added = [name for name in before if name not in after]
+            lost = [name for name in after if name not in before]
+            print(f"  Compared with regular option 1 | net gain {len(before) - len(after)}"
+                  f" | newly covered {', '.join(added)}")
+            if lost:
+                print(f"  Newly uncovered | {', '.join(lost)}")
+        else:
+            print("  Restores a plan that keeps all fixed commitments.")
+
+
+def display_recovery(day: Day, recovery: Recovery, absent, overrun, caps):
     event = f"Tech {absent} absent" if absent is not None else f"{overrun[0]} ends at {overrun[1]}"
     print(f"Simulated recovery | {clock(day.now)} | {event} | regular shifts")
     if not recovery.options:
@@ -87,17 +134,9 @@ def display_recovery(day: Day, recovery: Recovery, absent, overrun):
         print("  Checking locked and in-progress visits alone")
         _issues(recovery.conflicts)
     for index, option in enumerate(recovery.options, 1):
-        plan, review = option.plan, option.review
-        print(f"\n{index}. {review.status.upper()} | {len(plan.stops)}/{len(day.visits)} visits covered"
-              f" | {plan.changed} changed | {plan.start_change_minutes} min of start changes"
-              f" | {plan.drive_minutes} min driving")
-        _changes(day, review)
-        if plan.stops and not review.changes:
-            print("  All covered visits keep their technician and start.")
-        if review.returns:
-            print("  Depot returns | " + " | ".join(
-                f"Tech {trip.technician} at {clock(trip.back)}" for trip in review.returns
-            ))
+        _show_option(day, option, f"{index}. {option.review.status.upper()}")
+    if caps:
+        _show_requests(day, recovery, caps)
     print("\nNo assignments changed. No overtime approved.")
 
 
@@ -118,6 +157,8 @@ def main():
                       help="check proposed assignments against the original day and disruption")
     mode.add_argument("--recover", action="store_true",
                       help="rank independently checked alternatives within regular shifts")
+    parser.add_argument("--consider-overtime", action="append", nargs=2, type=int,
+                        metavar=("TECH", "MINUTES"), help="compare possible requests with --recover")
     parser.add_argument("--overtime-limit", action="append", nargs=2, type=int,
                         metavar=("TECH", "MINUTES"), help="simulate an existing allowance with --check")
     args = parser.parse_args()
@@ -127,25 +168,27 @@ def main():
         parser.error("supply only one proposal")
     if args.overtime_limit and not args.check:
         parser.error("--overtime-limit requires --check")
+    if args.consider_overtime and not args.recover:
+        parser.error("--consider-overtime requires --recover")
     try:
         day = parse_day(_read(args.case))
         absent = args.absent[0] if args.absent else None
         overrun = tuple(args.overrun[0]) if args.overrun else None
+        limits = {}
+        for number, minutes in args.consider_overtime or args.overtime_limit or []:
+            if number in limits:
+                raise ValueError(f"duplicate overtime limit for technician {number}")
+            limits[number] = minutes
         if args.recover:
-            recovery = recover(day, absent=absent, overrun=overrun)
+            recovery = recover(day, absent=absent, overrun=overrun, consider_overtime=limits)
         elif args.check:
-            limits = {}
-            for number, minutes in args.overtime_limit or []:
-                if number in limits:
-                    raise ValueError(f"duplicate overtime limit for technician {number}")
-                limits[number] = minutes
             result = check(day, _read(args.check[0]), absent=absent, overrun=overrun, overtime=limits)
         else:
             routes = forecast(day, absent=absent, overrun=overrun)
     except (OSError, ValueError, RuntimeError) as error:
         parser.error(str(error))
     if args.recover:
-        display_recovery(day, recovery, absent, overrun)
+        display_recovery(day, recovery, absent, overrun, limits)
         if not recovery.options or recovery.options[0].review.uncovered:
             parser.exit(1)
         return

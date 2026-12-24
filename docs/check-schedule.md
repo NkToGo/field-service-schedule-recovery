@@ -73,7 +73,8 @@ for technician 38, add `--overtime-limit 38 5` to a check. Each limit applies
 only to the named technician and must end on the same day. For example,
 if 38's shift ended at 15:10, the 15:15 return in the first example would
 require all five minutes. An allowance cannot extend a customer window.
-This local check grants no approval and saves no changes.
+This local check grants no approval and saves no changes. To find out
+how much time a recovery would need, [compare possible overtime requests](overtime.md).
 
 ## Check from Python
 

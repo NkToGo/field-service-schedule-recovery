@@ -1,0 +1,34 @@
+{
+  "now": "14:45",
+  "depot": "Depot",
+  "technicians": [
+    {"id": 7, "skills": ["motor", "pump"], "shift": ["09:00", "17:00"], "location": "Depot"},
+    {"id": 42, "skills": ["motor"], "shift": ["08:00", "15:45"], "location": "Mill"},
+    {"id": 56, "skills": ["pump"], "shift": ["08:30", "16:30"], "location": "Depot"}
+  ],
+  "visits": [
+    {
+      "id": "R1", "location": "Hall", "required_skill": "motor", "duration_minutes": 30,
+      "customer_window": ["15:10", "16:00"], "technician": 7, "start": "15:15", "locked": false
+    },
+    {
+      "id": "R2", "location": "Pool", "required_skill": "pump", "duration_minutes": 30,
+      "customer_window": ["16:00", "16:40"], "technician": 7, "start": "16:00", "locked": false
+    },
+    {
+      "id": "R3", "location": "Mill", "required_skill": "motor", "duration_minutes": 30,
+      "customer_window": ["14:00", "15:45"], "technician": 42, "start": "14:30", "locked": true
+    },
+    {
+      "id": "R4", "location": "Clinic", "required_skill": "pump", "duration_minutes": 30,
+      "customer_window": ["15:00", "16:00"], "technician": 56, "start": "15:15", "locked": true
+    }
+  ],
+  "travel_minutes": {
+    "Depot":  {"Depot": 0,  "Hall": 15, "Pool": 10, "Mill": 12, "Clinic": 15},
+    "Hall":   {"Depot": 10, "Hall": 0,  "Pool": 15, "Mill": 12, "Clinic": 16},
+    "Pool":   {"Depot": 12, "Hall": 18, "Pool": 0,  "Mill": 22, "Clinic": 14},
+    "Mill":   {"Depot": 10, "Hall": 10, "Pool": 22, "Mill": 0,  "Clinic": 20},
+    "Clinic": {"Depot": 14, "Hall": 15, "Pool": 15, "Mill": 19, "Clinic": 0}
+  }
+}
