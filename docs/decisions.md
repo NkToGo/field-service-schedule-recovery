@@ -50,6 +50,41 @@ Clinic one minute late. This command exits with 1 and saves nothing.
 python -m planner.day cases/team-day.json --overrun V101 13:01 --approve cases/move-market.json local/too-late.json
 ```
 
+## Retry after a restart
+
+Use **one decision path per simulated incident**. Anyone working on the
+same incident should use that path, including after a restart. Separate
+paths let you try independent simulations with the same starting day.
+
+Suppose the application closed before you saw the result of the Hall
+approval. Repeat the approval command. Then try the other valid option
+at the same decision path.
+
+```sh
+python -m planner.day cases/hall-repair.json --absent 11 --approve local/hall-plan.json local/hall.json
+python -m planner.day cases/hall-repair.json --absent 11 --recover --export option 2 local/alternative.json
+python -m planner.day cases/hall-repair.json --absent 11 --approve local/alternative.json local/hall.json
+python -m planner.day local/hall.json --reopen
+```
+
+| Result | What happened |
+| --- | --- |
+| Reused simulated approval | The first command returns the saved choice and original approval time. |
+| Approval conflict | The third command exits with 1. Option 2 would move the Hall repair to 22 and delay the Pool visit. |
+| Reopened simulated approval | The last command shows that 33 still has the Hall visit at 13:10. The Pool visit stays at 13:40. |
+
+Every attempt must pass the independent check with its own allowances
+and acknowledgments. If the path is taken, the application also checks
+the stored decision. It compares the original schedule, disruption,
+assignments, uncovered visits and authorized minutes per technician.
+Changing even an unused travel time changes the original schedule.
+Reordering rows, changing JSON formatting or explicitly allowing zero
+minutes in place of the default zero makes no difference.
+
+When two processes approve simultaneously, the first to publish the
+file wins. The other sees either a match or a conflict. An unreadable
+or invalid decision cannot be reused. No attempt replaces a saved file.
+
 ## Keep uncovered visits visible
 
 When technician 38 is absent, five appointments fit and the Market
@@ -97,11 +132,16 @@ Reopening uses that snapshot even if the original files change or move.
 
 Use a trusted local filesystem that supports hard links. The application
 writes and flushes a temporary file in the destination directory, then
-links it to the requested name only if that name is free. The filename
-identifies one decision. Separate filenames are independent. The files
-are editable and carry no proof of authorship. Reopening establishes
-feasibility against the saved inputs only.
+links it to the requested name only if that name is free. Keep the
+decision at its original path. Moving or removing it frees that path.
+The files are editable and carry no proof of authorship.
 
-Successful approval and reopening exit with 0, including an explicitly
-acknowledged partial decision. A rejected decision or an existing output
-path exits with 1. Invalid inputs and other file errors exit with 2.
+Proposal exports contain no revision of the original day. Before the
+first approval, a change to the inputs that leaves the proposal feasible
+can pass the check. Review the current day and disruption before approving.
+Reopening checks the saved inputs only.
+
+Successful approval, matching retries and reopening exit with 0, including
+an explicitly acknowledged partial decision. A rejection, a conflict or
+an export to an existing path exits with 1. Invalid inputs and other file
+errors exit with 2.

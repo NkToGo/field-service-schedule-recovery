@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from planner.day import parse_day
 from planner.day.check import check
-from planner.day.decision import Rejected, approve, export_proposal, reopen
+from planner.day.decision import ApprovalConflict, Rejected, approve, export_proposal, reopen
 from planner.day.recovery import recover
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -98,13 +98,100 @@ class DecisionTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             export_proposal(self.proposal, result, "option", 1)
         self.assertEqual(read(self.proposal), second)
-        approve(self.target, day, second, absent=11)
+        first_save = approve(self.target, day, second, absent=11)
+        self.assertFalse(first_save.reused)
         initial = self.target.read_bytes()
-        for option in result.options:
-            with self.assertRaises(FileExistsError):
-                approve(self.target, day, option.proposal(), absent=11)
-            self.assertEqual(self.target.read_bytes(), initial)
+        retry = approve(self.target, day, second, absent=11)
+        self.assertTrue(retry.reused)
+        self.assertEqual(retry, first_save)
+        with self.assertRaisesRegex(ApprovalConflict, "assignments"):
+            approve(self.target, day, result.options[0].proposal(), absent=11)
+        self.assertEqual(self.target.read_bytes(), initial)
         self.assertCountEqual(self.folder.iterdir(), [self.proposal, self.target])
+
+    def test_equivalent_retry_uses_the_original_time_and_row_order(self):
+        day, proposal = read(TEAM), read(MARKET)
+        event = ("V101", "13:00")
+        approve(self.target, day, proposal, overrun=event, overtime={14: 2, 38: 3})
+        # A previous session saved the same decision in a different order.
+        original = read(self.target)
+        original["approved_at"] = "2024-01-02T03:04:05Z"
+        self.target.write_text(json.dumps(original), encoding="utf-8")
+        initial = self.target.read_bytes()
+        day["technicians"].reverse()
+        day["visits"].reverse()
+        day["technicians"][0]["skills"].reverse()
+        proposal["assignments"].reverse()
+        with patch("planner.day.decision.check", wraps=check) as validator:
+            retry = approve(self.target, day, proposal, overrun=event, overtime={38: 3, 14: 2})
+            self.assertEqual(validator.call_count, 2)
+        self.assertTrue(retry.reused)
+        self.assertEqual(retry.approved_at, original["approved_at"])
+        self.assertEqual(retry.after, read(MARKET))
+        self.assertEqual(self.target.read_bytes(), initial)
+
+    def test_feasible_changes_to_original_facts_or_allowances_are_conflicts(self):
+        day, proposal = read(TEAM), read(MARKET)
+        event = ("V101", "13:00")
+        saved = approve(self.target, day, proposal, overrun=event)
+        initial = self.target.read_bytes()
+        changed = read(TEAM)
+        changed["travel_minutes"]["Market"]["Depot"] += 1
+        for reason, source, finish, limits in [
+            ("original schedule", changed, event, {}),
+            ("disruption", day, ("V101", "12:59"), {}),
+            ("overtime allowances", day, event, {38: 1}),
+        ]:
+            with self.subTest(reason=reason), self.assertRaisesRegex(ApprovalConflict, reason):
+                approve(self.target, source, proposal, overrun=finish, overtime=limits)
+        self.assertEqual(self.target.read_bytes(), initial)
+        self.assertEqual(reopen(self.target), saved)
+
+    def test_gap_order_and_explicit_zero_do_not_change_the_decision(self):
+        day = read(LATE)
+        proposal = recover(parse_day(day), absent=7).options[0].proposal()
+        saved = approve(self.target, day, proposal, absent=7, reschedule=("R1", "R2"))
+        proposal["uncovered"].reverse()
+        retry = approve(self.target, day, proposal, absent=7, reschedule=("R2", "R1"), overtime={42: 0})
+        self.assertTrue(retry.reused)
+        self.assertEqual(retry, saved)
+
+    def test_retry_cannot_borrow_saved_authorization_or_rescheduling(self):
+        day = read(LATE)
+        result = recover(parse_day(day), absent=7, consider_overtime={42: 10, 56: 15})
+        partial = result.requests[1].proposal()
+        approve(self.target, day, partial, absent=7, reschedule=("R2",), overtime={42: 5})
+        initial = self.target.read_bytes()
+        with self.assertRaisesRegex(Rejected, "0 min authorized"):
+            approve(self.target, day, partial, absent=7, reschedule=("R2",))
+        with self.assertRaisesRegex(Rejected, "required IDs R2"):
+            approve(self.target, day, partial, absent=7, overtime={42: 5})
+        with self.assertRaisesRegex(ApprovalConflict, "uncovered visits"):
+            approve(self.target, day, result.requests[0].proposal(), absent=7, overtime={42: 5, 56: 12})
+        self.assertEqual(self.target.read_bytes(), initial)
+
+    def test_unrelated_simulations_can_use_the_same_day(self):
+        day = read(HALL)
+        first, second = recover(parse_day(day), absent=11).options
+        other = self.folder / "other.json"
+        one = approve(self.target, day, first.proposal(), absent=11)
+        two = approve(other, day, second.proposal(), absent=11)
+        self.assertFalse(one.reused or two.reused)
+        self.assertNotEqual(one.after, two.after)
+        self.assertEqual(reopen(self.target), one)
+        self.assertEqual(reopen(other), two)
+
+    def test_unverifiable_file_never_counts_as_a_retry(self):
+        day, proposal = read(TEAM), read(MARKET)
+        event = ("V101", "13:00")
+        approve(self.target, day, proposal, overrun=event)
+        invalid = read(self.target)
+        invalid["disruption"]["overrun"][1] = "13:01"
+        for content in [b"{", MARKET.read_bytes(), json.dumps(invalid).encode()]:
+            self.target.write_bytes(content)
+            with self.assertRaisesRegex(Rejected, "cannot verify"):
+                approve(self.target, day, proposal, overrun=event)
+            self.assertEqual(content, self.target.read_bytes())
 
     def test_failed_write_leaves_no_decision_or_temporary_file(self):
         for operation in ["fsync", "link"]:
@@ -147,8 +234,13 @@ class DecisionTests(unittest.TestCase):
             saved = self.command(day, "--absent", "11", "--approve", plan, output)
             self.assertIn("Saved simulated approval", saved)
             self.assertIn("Tech 11 13:00-13:30 -> Tech 33 13:10-13:40", saved)
-            error = self.command(day, "--absent", "11", "--approve", plan, output, code=1)
-            self.assertIn("Existing file left unchanged", error)
+            retry = self.command(day, "--absent", "11", "--approve", plan, output)
+            self.assertEqual(retry, saved.replace("Saved simulated", "Reused simulated", 1))
+            self.command(day, "--absent", "11", "--recover", "--export", "option", "2", self.proposal)
+            error = self.command(day, "--absent", "11", "--approve", self.proposal, output, code=1)
+            self.assertIn("Approval conflict", error)
+            self.assertIn("assignments", error)
+            self.assertIn("--reopen", error)
         initial = output.read_bytes()
         opened = self.command(output, "--reopen")
         self.assertEqual(opened, saved.replace("Saved simulated", "Reopened simulated", 1))

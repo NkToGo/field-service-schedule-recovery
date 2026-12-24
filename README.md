@@ -106,8 +106,9 @@ python -m planner.day cases/team-day.json --overrun V101 13:00 --approve cases/m
 python -m planner.day local/market.json --reopen
 ```
 
-Approval rechecks the proposal and creates a new file. An existing file
-stays untouched. No technician is dispatched and no customer is contacted.
+Approval rechecks the proposal. Repeat the command with the same decision
+path to retrieve the original approval. A different choice at that path
+reports a conflict. No technician is dispatched and no customer is contacted.
 [Select a recovery option, authorize overtime or keep work open](docs/decisions.md).
 
 ## How well did the rules and the AI agent interpret updates?

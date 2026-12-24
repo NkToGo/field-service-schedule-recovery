@@ -3,7 +3,7 @@
 import json
 import os
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -22,6 +22,10 @@ class Rejected(ValueError):
     """The proposed schedule still needs a dispatcher decision."""
 
 
+class ApprovalConflict(Rejected):
+    """Another valid approval already occupies this simulation's decision path."""
+
+
 @dataclass(frozen=True)
 class Decision:
     approved_at: str
@@ -30,6 +34,8 @@ class Decision:
     absent: int | None
     overrun: tuple[str, str] | None
     review: Check
+    # Describes this call only. The original decision and its timestamp stay intact.
+    reused: bool = field(default=False, compare=False)
 
 
 def _write_new(path: Path, data: dict):
@@ -95,10 +101,35 @@ def _validate(record: dict) -> Decision:
     return Decision(timestamp, day, record["after"], absent, overrun, review)
 
 
+def _facts(decision: Decision) -> dict:
+    """Compare validated scheduling facts independently of file and row order."""
+    return {
+        "original schedule": decision.before,
+        "disruption": (decision.absent, decision.overrun),
+        "assignments": {a["visit"]: (a["technician"], a["start"])
+                        for a in decision.after["assignments"]},
+        "uncovered visits": frozenset(decision.review.uncovered),
+        "overtime allowances": {r.technician: r.limit for r in decision.review.returns if r.limit},
+    }
+
+
+def _retry(path: Path, candidate: Decision) -> Decision:
+    try:
+        saved = reopen(path)
+    except ValueError as error:
+        raise Rejected(f"Existing file left unchanged | cannot verify {path} | {error}") from error
+    original = _facts(saved)
+    differences = [name for name, value in _facts(candidate).items() if value != original[name]]
+    if differences:
+        raise ApprovalConflict(f"{path} already holds a different decision"
+                               f" | changed {', '.join(differences)} | inspect it with --reopen")
+    return replace(saved, reused=True)
+
+
 def approve(path: Path, original: dict, proposal: dict, *, absent: int | None = None,
             overrun: tuple[str, str] | None = None, overtime: dict[int, int] | None = None,
             reschedule: tuple[str, ...] = ()) -> Decision:
-    """Approve a specific proposal against supplied facts and separate allowances."""
+    """Approve once per path. A matching retry returns the verified original."""
     if overrun is not None and not isinstance(overrun, tuple):
         raise ValueError("overrun needs a visit ID and a new finish time")
     if overtime is not None and not isinstance(overtime, dict):
@@ -115,7 +146,13 @@ def approve(path: Path, original: dict, proposal: dict, *, absent: int | None = 
         "reschedule": list(reschedule),
     }
     decision = _validate(record)
-    _write_new(path, record)
+    # Let the filesystem select one writer even if both callers started together.
+    try:
+        _write_new(path, record)
+    except FileExistsError:
+        if path.is_symlink() or not path.is_file():
+            raise
+        return _retry(path, decision)
     return decision
 
 

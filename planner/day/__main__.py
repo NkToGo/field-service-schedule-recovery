@@ -9,7 +9,7 @@ from ..__main__ import _unique_fields
 from ..inputs import _time
 from . import Day, ProjectedVisit, Route, forecast, parse_day
 from .check import Check, check
-from .decision import Decision, Rejected, approve, export_proposal, reopen
+from .decision import ApprovalConflict, Decision, Rejected, approve, export_proposal, reopen
 from .recovery import Option, Recovery, recover
 
 
@@ -197,7 +197,7 @@ def _arguments():
     mode.add_argument("--recover", action="store_true",
                       help="rank independently checked alternatives within regular shifts")
     mode.add_argument("--approve", action="append", nargs=2, metavar=("PROPOSAL", "DECISION"),
-                      help="recheck and save a simulated approval in a new file")
+                      help="recheck and save once per decision file, or return a matching approval")
     mode.add_argument("--reopen", action="store_true", help="inspect and recheck a saved decision")
     parser.add_argument("--export", action="append", nargs=3, metavar=("KIND", "NUMBER", "FILE"),
                         help="save one proposal from --recover (kind: option or request)")
@@ -242,7 +242,7 @@ def main():
             proposal, output = map(Path, args.approve[0])
             decision = approve(output, original, _read(proposal), absent=absent, overrun=overrun,
                                overtime=_limits(args.authorize_overtime), reschedule=tuple(args.reschedule or []))
-            display_decision(decision, output, "Saved")
+            display_decision(decision, output, "Reused" if decision.reused else "Saved")
             return
         day = parse_day(original)
         if args.recover:
@@ -256,6 +256,8 @@ def main():
                            overtime=_limits(args.overtime_limit))
         else:
             routes = forecast(day, absent=absent, overrun=overrun)
+    except ApprovalConflict as error:
+        parser.exit(1, f"Approval conflict | {error}\n")
     except Rejected as error:
         parser.exit(1, f"Decision rejected | {error}\n")
     except FileExistsError as error:
