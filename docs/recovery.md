@@ -88,6 +88,9 @@ The search keeps later finishes only when they improve the score.
 It then combines compatible routes and runs every recommendation through
 the [independent checker](check-schedule.md) before displaying it.
 
+The checker tests whether a proposal fits. To test whether the planner
+missed a better one, [compare it with every timetable on small examples](recovery-verification.md).
+
 ## Use the results in Python
 
 ```python

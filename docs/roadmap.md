@@ -45,6 +45,9 @@ schedules. Test conflicting changes, duplicate approvals and reopening
 a saved decision. Evaluate on separate, previously unseen disruptions.
 Report missed commitments and incorrect interpretations alongside successes.
 
+The [exhaustive comparison](recovery-verification.md) covers regular
+shifts and overtime requests on small simulated schedules.
+
 ## 3. Deliver the dispatch board
 
 Link a route map to technician timelines, qualifications, current workload
