@@ -21,3 +21,7 @@ jobs:
         run: |
           python3 -m planner.timeline --no-open
           python3 tests/check_timeline.py google-chrome
+      - name: Exercise the offline dispatch board in Chrome
+        run: |
+          python3 -m planner.board --no-open
+          python3 tests/check_board.py google-chrome

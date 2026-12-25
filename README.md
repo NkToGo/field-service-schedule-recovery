@@ -4,13 +4,31 @@ A technician drops out at lunchtime. Who can still reach the customer,
 finish the job and get back before the shift ends?
 
 > [!TIP]
-> **[Try the one-minute dispatch decision](cases/task-1181/README.md)**
-> or open the interactive timeline below to test a delay yourself.
+> **[Open the dispatch board](#open-the-dispatch-board)** to follow a
+> team through the afternoon, or [try a one-minute dispatch decision](cases/task-1181/README.md).
 
-## Open the interactive timeline
+## Open the dispatch board
 
 From the repository root, run this command with Python 3.10 or later.
 Use `python3` if that is the Python command on your system.
+
+```sh
+python -m planner.board
+```
+
+At **12:40** technician 14 has 15 minutes of work left at the Mill.
+Select **Clinic** on the map or schedule. The appointment is locked
+for 13:15. A 15-minute drive from the Mill leaves just five minutes
+to spare. Select **27** at the Mill to see the other visit there.
+
+The board opens `dist/board.html`, a read-only [simulated team day](docs/team-day.md#read-the-dispatch-board).
+It runs offline in a browser with JavaScript enabled, without a server,
+packages or a model. Use `python -m planner.board --no-open` to build
+the file without launching it.
+
+## Open the interactive timeline
+
+To try a delay for a single visit, run this command from the same directory.
 
 ```sh
 python -m planner.timeline
@@ -141,9 +159,16 @@ python scripts/verify_case.py --depart 12:42
 python -m unittest discover -s tests -v
 ```
 
-CI also exercises the generated timeline in Chrome. To repeat that
-check after building the file, run `python tests/check_timeline.py google-chrome`
-or supply the path to a Chrome executable that supports `--dump-dom`.
+CI also exercises both offline pages in Chrome. To repeat those checks,
+run the following commands. Replace `google-chrome` with the path to a
+Chrome executable that supports `--dump-dom` if needed.
+
+```sh
+python -m planner.board --no-open
+python tests/check_board.py google-chrome
+python -m planner.timeline --no-open
+python tests/check_timeline.py google-chrome
+```
 
 The [roadmap](docs/roadmap.md) covers the dispatch board, multi-visit
 scheduling and optional local AI assistant.

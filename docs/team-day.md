@@ -6,7 +6,35 @@ has six visits, including a locked 13:15 appointment at the Clinic.
 The forecast keeps the original technician and visit order so a dispatcher
 can see where the plan breaks before deciding what to move.
 
-Run these commands from the repository root with Python 3.10 or later.
+## Read the dispatch board
+
+Run `python -m planner.board` from the repository root with Python 3.10
+or later. The board shows the original assignments in `cases/team-day.json`.
+The planner checks the schedule and calculates the routes when building
+the page. The clock stays at 12:40. Selections change only the view.
+
+- Select a technician number at a site or a visit on the schedule.
+  The map highlights that route and the details show the customer
+  window, required skill, commitment and time to the next stop.
+  The Mill and Market each have two visits. The map is schematic.
+  Arrows show travel direction. Distances have no geographic meaning.
+- Check the technician's skills, current location, shift and return time
+  in the schedule. The solid block marks work in progress. Stripes
+  show driving, including the trip back to the depot. On phones the
+  schedule lists visits and drives in order.
+- **Route service left** counts the technician's remaining service
+  across all visits from 12:40. For technician 14 that is 15 minutes
+  at the Mill, 30 at the Clinic and 45 at the Market. Travel and waiting
+  are separate.
+- Use **Tab** or **Shift+Tab** to move between controls and **Enter**
+  or **Space** to select. The previous and next buttons step through
+  visits in technician and start order. On narrow screens, use **Show
+  on map** or **Show in schedule** to return to the selected visit.
+
+## Forecast a disruption
+
+Run these commands from the same directory to compare the original day
+with a late finish or an absence.
 
 ```sh
 python -m planner.day cases/team-day.json

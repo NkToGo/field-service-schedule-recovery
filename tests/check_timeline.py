@@ -1,9 +1,6 @@
 """Exercise the generated page in a temporary Chrome profile."""
 
-import argparse
-import subprocess
-import tempfile
-from pathlib import Path
+from check_page import check_page
 
 CHECK = """
 <script>
@@ -45,26 +42,5 @@ try {
 """
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("browser", help="Chrome executable with --dump-dom support")
-    args = parser.parse_args()
-    page = Path("dist/timeline.html").read_text(encoding="utf-8")
-    with tempfile.TemporaryDirectory() as folder:
-        test = Path(folder) / "check.html"
-        test.write_text(page.replace("</body>", CHECK + "</body>"), encoding="utf-8")
-        result = subprocess.run(
-            [args.browser, "--headless", "--disable-gpu", "--no-first-run", "--disable-background-networking",
-             f"--user-data-dir={folder}/profile", "--dump-dom", test.as_uri()],
-            stdout=subprocess.PIPE, check=True, timeout=30,
-        )
-    if not result.stdout:
-        raise SystemExit("No output from --dump-dom. Check the Chrome executable.")
-    body = result.stdout.decode("utf-8").partition("<body>")[2].partition("</body>")[0]
-    if body.strip() != "Timeline passed":
-        raise SystemExit(f"Timeline browser check failed. {body[:300]}")
-    print(body.strip())
-
-
 if __name__ == "__main__":
-    main()
+    check_page("timeline", CHECK)

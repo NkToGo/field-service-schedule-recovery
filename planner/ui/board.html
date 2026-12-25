@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dispatch board · Field Service</title>
+  <style>/* styles */</style>
+</head>
+<body>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+    <symbol id="route" viewBox="0 0 24 24"><circle cx="5" cy="6" r="3"/><circle cx="19" cy="18" r="3"/><path d="M8 6h9a3 3 0 1 1 0 6H7a3 3 0 1 0 0 6h9"/></symbol>
+    <symbol id="depot" viewBox="0 0 24 24"><path d="M2 21V8l10-5 10 5v13H2ZM7 21V11h10v10M7 15h10m-10 3h10"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="forward" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="bars" viewBox="0 0 24 24"><path d="M3 4v16M7 6h9M10 12h11M7 18h6"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap top">
+      <div class="brand"><i aria-hidden="true"></i>Field Service</div>
+      <h1>Dispatch board</h1>
+      <span class="mode">Read-only simulation</span>
+      <span class="time"><svg aria-hidden="true"><use href="#clock"/></svg><span id="now"></span></span>
+    </div>
+  </header>
+  <noscript>Enable JavaScript to explore the simulated team day offline.</noscript>
+  <main class="wrap">
+    <section class="panel map" aria-labelledby="map-title">
+      <div class="heading">
+        <h2 id="map-title"><svg aria-hidden="true"><use href="#route"/></svg>Route map</h2>
+        <span>Schematic · Not to scale</span>
+      </div>
+      <div id="map">
+        <svg id="paths" aria-hidden="true"></svg>
+      </div>
+      <div id="key"></div>
+    </section>
+    <section class="panel details" id="inspector" aria-labelledby="detail-title" tabindex="-1">
+      <div class="heading">
+        <h2 id="detail-title">Visit details</h2>
+        <div class="controls">
+          <span id="position"></span>
+          <button id="prev" aria-label="Previous visit"><svg aria-hidden="true"><use href="#back"/></svg></button>
+          <button id="next" aria-label="Next visit"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+        </div>
+      </div>
+      <div id="detail" aria-live="polite" aria-atomic="true"></div>
+      <div class="jump">
+        <button id="to-map">Show on map</button>
+        <button id="to-schedule">Show in schedule</button>
+      </div>
+    </section>
+    <section class="panel schedule" aria-labelledby="schedule-title">
+      <div class="heading">
+        <h2 id="schedule-title"><svg aria-hidden="true"><use href="#bars"/></svg>Team schedule</h2>
+        <span id="summary"></span>
+        <div class="legend">
+          <span><svg aria-hidden="true"><use href="#lock"/></svg>Locked</span>
+          <span><i class="drive"></i>Drive</span>
+          <span><i class="off"></i>Off shift</span>
+        </div>
+      </div>
+      <div id="rows"></div>
+    </section>
+  </main>
+  <footer class="wrap">Select a visit on the map or schedule to follow its route. A lock fixes the technician and start time.</footer>
+  <script type="application/json" id="data"><!-- snapshot --></script>
+  <script>/* script */</script>
+</body>
+</html>
