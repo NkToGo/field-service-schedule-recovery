@@ -45,10 +45,13 @@ schedules. Test conflicting changes, duplicate approvals and reopening
 a saved decision. Evaluate on separate, previously unseen disruptions.
 Report missed commitments and incorrect interpretations alongside successes.
 
-The [exhaustive comparison](recovery-verification.md) covers regular
-shifts and overtime requests on small simulated schedules.
-The [separate disruption protocol](disruption-protocol.md) fixes the
-new scheduling cases, technician updates and scoring rules before measurement.
+The [exhaustive comparison](recovery-verification.md) covers 219 small
+simulated scenarios. The [approval walkthrough](decisions.md) covers
+independent checks, retries, conflicts and reopening a saved decision.
+The [separate evaluation](disruption-results.md) reports all ten new
+incidents and ten technician updates. Recovery kept four more visits
+across six comparable cases. One missed correction shows why a
+dispatcher should confirm availability changes.
 
 ## 3. Deliver the dispatch board
 

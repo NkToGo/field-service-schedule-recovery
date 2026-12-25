@@ -1,9 +1,13 @@
 # Reading technician updates at 12:40
 
-**Keep the rules and ask a dispatcher about unclear reports.** Simple
+**The rules led on these pump repair updates.** Simple
 rules gave a fully correct answer on **8 of 12** simulated updates.
 The local agent did so on **2 of 12**. The rules asked for help on four
 clear updates and identified all four that genuinely needed clarification.
+
+On [ten later reports](disruption-results.md#reading-technician-updates),
+the rules missed a correction and proposed a full-day absence in error.
+Have a dispatcher confirm changes, including reports the rules consider clear.
 
 The [protocol](report-comparison.md) favors further testing of the agent
 only if it gets more reports fully right without increasing wrong changes

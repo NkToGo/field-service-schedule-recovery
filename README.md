@@ -70,6 +70,11 @@ Both options keep all four visits. Sending technician 33 changes just
 one appointment. Sending 22 saves five driving minutes but also delays
 the Pool visit. [Compare the options and see how they rank](docs/recovery.md).
 
+Across six simulated incidents with usable plans on both sides, recovery
+kept **14 of 19 visits** within regular shifts. Keeping original times
+and technicians preserved **10 of 19**. Four other incidents blocked
+both approaches. [See which visits fit and which commitments failed](docs/disruption-results.md).
+
 ## Would five minutes of overtime save a visit?
 
 With technician 7 absent, two repairs need rescheduling. Compare the
@@ -119,6 +124,11 @@ flagged all four reports that needed clarification and sent four clear
 reports to the dispatcher unnecessarily.
 [Compare the decisions and response times](docs/report-results.md).
 
+In a separate test, the rules read **7 of 10** updates correctly.
+They missed a correction and marked a technician absent for the day.
+Have a dispatcher confirm availability changes.
+[Review the reports and the mistakes](docs/disruption-results.md#reading-technician-updates).
+
 ## Check the reference case and run the tests
 
 [Task 1181](cases/task-1181/README.md#source) uses published scheduling
@@ -143,9 +153,9 @@ to check the simulated inputs without starting a model.
 The [local runner guide](docs/evaluation-runner.md) shows how to practice
 on a separate visit and review the saved outcomes.
 
-The [new disruption evaluation](docs/disruption-protocol.md) separates
+The [disruption evaluation](docs/disruption-protocol.md) separates
 schedule recovery from reading technician updates. Run
-`python -m evaluation.disruptions --check-methods` to verify its ten
-incidents and ten reports offline without scoring them.
+`python -m unittest discover -s tests -p test_disruption_results.py`
+to check the saved outcomes offline without repeating the trials.
 [Practice with separate examples](docs/disruption-runner.md) to see how
 missed visits, overtime requests and incorrect readings are recorded.

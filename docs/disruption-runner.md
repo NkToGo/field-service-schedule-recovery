@@ -65,16 +65,19 @@ examples, without using any measured attempts.
 python -m unittest discover -s tests -p test_disruption_runner.py
 ```
 
-## Reserve a measured run
+## Inspect the completed evaluation
 
-For a read-only check, use `python -m evaluation.disruptions --check-methods`.
-The following command **consumes the one measured run** in this checkout.
-Use it only for the planned evaluation in a clean checkout of the recorded
-runner revision. It has no retry or resume option.
+The [measured evaluation](disruption-results.md) is complete. These
+commands inspect the published evidence without reserving any attempts.
 
 ```sh
-python -m evaluation.disruption_runner measure
+python -m evaluation.disruption_runner inspect evaluation/results/disruptions-v1.json
+python -m unittest discover -s tests -p test_disruption_results.py
 ```
+
+The original run used `python -m evaluation.disruption_runner measure`
+in a clean checkout after checking the material and method fingerprints.
+There is no retry or resume option. A new run cannot replace this evidence.
 
 The [runner](../evaluation/disruption_runner.py) verifies the frozen
 material and method sources, reserves `runs/disruptions-v1/` exclusively
