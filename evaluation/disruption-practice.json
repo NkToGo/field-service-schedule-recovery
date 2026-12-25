@@ -1,0 +1,76 @@
+{
+  "schedules": {
+    "days": {
+      "kiosk": {
+        "now": "09:00", "depot": "Station",
+        "technicians": [
+          {"id": 4, "location": "Station", "shift": ["08:00", "10:00"], "skills": ["motor", "panel"]},
+          {"id": 8, "location": "Workshop", "shift": ["08:00", "09:30"], "skills": ["motor"]},
+          {"id": 12, "location": "Station", "shift": ["09:00", "10:15"], "skills": ["panel"]}
+        ],
+        "visits": [
+          {"id": "Fan", "location": "Kiosk", "technician": 4, "start": "09:10", "locked": false,
+           "required_skill": "motor", "duration_minutes": 15, "customer_window": ["09:10", "09:25"]},
+          {"id": "Panel", "location": "Kiosk", "technician": 4, "start": "09:33", "locked": false,
+           "required_skill": "panel", "duration_minutes": 10, "customer_window": ["09:33", "09:43"]},
+          {"id": "Fuse", "location": "Workshop", "technician": 8, "start": "08:50", "locked": true,
+           "required_skill": "motor", "duration_minutes": 15, "customer_window": ["08:45", "09:30"]},
+          {"id": "Test", "location": "Kiosk", "technician": 12, "start": "09:50", "locked": true,
+           "required_skill": "panel", "duration_minutes": 10, "customer_window": ["09:50", "10:05"]}
+        ],
+        "travel_minutes": {
+          "Station":  {"Station": 0, "Kiosk": 10, "Workshop": 7},
+          "Kiosk":    {"Station": 9, "Kiosk": 0, "Workshop": 6},
+          "Workshop": {"Station": 8, "Kiosk": 5, "Workshop": 0}
+        }
+      }
+    },
+    "incidents": [
+      {"id": "cover", "day": "kiosk", "absent": 4, "consider_overtime": {"8": 5}},
+      {"id": "lock", "day": "kiosk", "absent": 12, "consider_overtime": {}},
+      {"id": "late", "day": "kiosk", "overrun": ["Fuse", "09:23"], "consider_overtime": {"8": 1}}
+    ]
+  },
+  "reports": {
+    "visit": {
+      "earliest_departure": "09:00", "required_skill": "gate",
+      "duration_minutes": 15, "customer_window": ["09:15", "10:00"],
+      "technicians": [
+        {"id": 202, "skills": ["gate"], "shift": ["08:00", "11:00"],
+         "availability": [["09:00", "10:45"]], "outbound_minutes": 5, "return_minutes": 8},
+        {"id": 205, "skills": ["gate"], "shift": ["08:00", "11:00"],
+         "availability": [["09:10", "10:30"]], "outbound_minutes": 7, "return_minutes": 9}
+      ]
+    },
+    "reports": [
+      {"id": "away", "lines": ["Tech 202 is absent today."]},
+      {"id": "pending", "lines": ["Tech 205 might leave early."]},
+      {"id": "parts", "lines": ["The new gate is ready.", "Tech 202 cannot depart before 09:18."]}
+    ]
+  },
+  "answers": {
+    "schedules": {
+      "cover": {
+        "retain_gaps": ["Fan", "Panel"],
+        "regular": [{"stops": [[8, "Fuse", "08:50"], [12, "Panel", "09:33"], [12, "Test", "09:50"]],
+                     "uncovered": ["Fan"]}],
+        "conflicts": [],
+        "requests": [{"stops": [[8, "Fuse", "08:50"], [8, "Fan", "09:10"], [12, "Panel", "09:33"], [12, "Test", "09:50"]],
+                      "uncovered": [], "minutes": {"8": 4}}]
+      },
+      "lock": {
+        "retain_gaps": null, "regular": [], "conflicts": [[12, "Test", "absent"]], "requests": []
+      },
+      "late": {
+        "retain_gaps": null, "regular": [], "conflicts": [[8, null, "overtime"]],
+        "requests": [{"stops": [[4, "Fan", "09:10"], [4, "Panel", "09:33"], [8, "Fuse", "08:50"], [12, "Test", "09:50"]],
+                      "uncovered": [], "minutes": {"8": 1}}]
+      }
+    },
+    "reports": {
+      "away": {"action": "absent", "technician": 202, "until": null, "reason": null, "evidence": [1]},
+      "pending": {"action": "refer", "technician": null, "until": null, "reason": "uncertain", "evidence": [1]},
+      "parts": {"action": "delay", "technician": 202, "until": "09:18", "reason": null, "evidence": [2]}
+    }
+  }
+}

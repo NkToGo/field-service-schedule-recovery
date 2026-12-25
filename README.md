@@ -147,3 +147,5 @@ The [new disruption evaluation](docs/disruption-protocol.md) separates
 schedule recovery from reading technician updates. Run
 `python -m evaluation.disruptions --check-methods` to verify its ten
 incidents and ten reports offline without scoring them.
+[Practice with separate examples](docs/disruption-runner.md) to see how
+missed visits, overtime requests and incorrect readings are recorded.
