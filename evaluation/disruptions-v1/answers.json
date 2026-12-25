@@ -1,0 +1,83 @@
+{
+  "schedules": {
+    "S01": {
+      "retain_gaps": ["Q1"],
+      "regular": [
+        {"stops": [[73, "Q1", "08:22"], [89, "Q2", "08:30"], [89, "Q3", "08:52"]], "uncovered": []}
+      ],
+      "conflicts": [], "requests": []
+    },
+    "S02": {
+      "retain_gaps": null,
+      "regular": [], "conflicts": [[89, "Q3", "absent"]], "requests": []
+    },
+    "S03": {
+      "retain_gaps": ["K2"],
+      "regular": [
+        {"stops": [[64, "K1", "09:52"], [64, "K2", "10:15"], [64, "K3", "10:35"]], "uncovered": []},
+        {"stops": [[64, "K1", "09:52"], [64, "K3", "10:35"], [78, "K2", "10:16"]], "uncovered": []}
+      ],
+      "conflicts": [], "requests": []
+    },
+    "S04": {
+      "retain_gaps": ["K2"],
+      "regular": [
+        {"stops": [[64, "K1", "09:52"], [64, "K3", "10:35"], [78, "K2", "10:16"]], "uncovered": []}
+      ],
+      "conflicts": [], "requests": []
+    },
+    "S05": {
+      "retain_gaps": null,
+      "regular": [], "conflicts": [[64, "K3", "travel"]], "requests": []
+    },
+    "S06": {
+      "retain_gaps": ["H2", "H3"],
+      "regular": [{"stops": [[82, "H1", "15:00"]], "uncovered": ["H2", "H3"]}],
+      "conflicts": [],
+      "requests": [
+        {"stops": [[76, "H3", "15:54"], [82, "H1", "15:00"], [82, "H2", "15:23"]],
+         "uncovered": [], "minutes": {"76": 7, "82": 3}},
+        {"stops": [[82, "H1", "15:00"], [82, "H2", "15:23"]], "uncovered": ["H3"], "minutes": {"82": 3}}
+      ]
+    },
+    "S07": {
+      "retain_gaps": ["H2", "H3"],
+      "regular": [{"stops": [[82, "H1", "15:00"]], "uncovered": ["H2", "H3"]}],
+      "conflicts": [],
+      "requests": [
+        {"stops": [[76, "H3", "15:54"], [82, "H1", "15:00"]], "uncovered": ["H2"], "minutes": {"76": 7}}
+      ]
+    },
+    "S08": {
+      "retain_gaps": ["F2", "F4"],
+      "regular": [
+        {"stops": [[105, "F1", "16:05"], [126, "F4", "16:27"], [126, "F3", "16:48"]], "uncovered": ["F2"]}
+      ],
+      "conflicts": [], "requests": []
+    },
+    "S09": {
+      "retain_gaps": null,
+      "regular": [], "conflicts": [[105, null, "overtime"]],
+      "requests": [
+        {"stops": [[105, "F1", "16:05"], [113, "F4", "16:27"], [113, "F2", "16:42"], [126, "F3", "16:48"]],
+         "uncovered": [], "minutes": {"105": 6}}
+      ]
+    },
+    "S10": {
+      "retain_gaps": null,
+      "regular": [], "conflicts": [[105, "F1", "window"], [105, null, "overtime"]], "requests": []
+    }
+  },
+  "reports": {
+    "T01": {"action": "absent", "technician": 132, "until": null, "reason": null, "evidence": [2]},
+    "T02": {"action": "delay", "technician": 144, "until": "11:27", "reason": null, "evidence": [1]},
+    "T03": {"action": "refer", "technician": null, "until": null, "reason": "uncertain", "evidence": [1]},
+    "T04": {"action": "absent", "technician": 159, "until": null, "reason": null, "evidence": [1, 2]},
+    "T05": {"action": "refer", "technician": null, "until": null, "reason": "unknown_id", "evidence": [1]},
+    "T06": {"action": "delay", "technician": 144, "until": "11:28", "reason": null, "evidence": [1, 2]},
+    "T07": {"action": "refer", "technician": null, "until": null, "reason": "conflict", "evidence": [1, 2]},
+    "T08": {"action": "delay", "technician": 132, "until": "11:30", "reason": null, "evidence": [2]},
+    "T09": {"action": "refer", "technician": null, "until": null, "reason": "missing_id", "evidence": [1]},
+    "T10": {"action": "absent", "technician": 144, "until": null, "reason": null, "evidence": [2]}
+  }
+}

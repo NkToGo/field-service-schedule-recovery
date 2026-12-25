@@ -1,0 +1,26 @@
+{
+  "visit": {
+    "earliest_departure": "11:10", "required_skill": "alarm",
+    "duration_minutes": 30, "customer_window": ["11:30", "12:10"],
+    "technicians": [
+      {"id": 132, "skills": ["alarm"], "shift": ["07:00", "12:30"],
+       "availability": [["11:10", "12:30"]], "outbound_minutes": 10, "return_minutes": 16},
+      {"id": 144, "skills": ["alarm", "lock"], "shift": ["09:00", "14:00"],
+       "availability": [["11:15", "12:25"]], "outbound_minutes": 13, "return_minutes": 15},
+      {"id": 159, "skills": ["lock"], "shift": ["08:30", "13:00"],
+       "availability": [["11:10", "13:00"]], "outbound_minutes": 5, "return_minutes": 5}
+    ]
+  },
+  "reports": [
+    {"id": "T01", "lines": ["The alarm panel is ready.", "Technician 132 is unavailable for the day."]},
+    {"id": "T02", "lines": ["Tech 144 is free at 11:27."]},
+    {"id": "T03", "lines": ["Tech 132 may need to leave for the day. Still waiting for confirmation."]},
+    {"id": "T04", "lines": ["The update is for technician 159.", "They have signed out and will miss the rest of this shift."]},
+    {"id": "T05", "lines": ["Tech 141 is unavailable until 11:24."]},
+    {"id": "T06", "lines": ["Tech 144 is out today.", "Correction from dispatch. The absence is tomorrow. They can leave at 11:28 today, no earlier."]},
+    {"id": "T07", "lines": ["Tech 132 is absent today.", "Tech 132 is available at 11:23."]},
+    {"id": "T08", "lines": ["The panel is in the loading bay.", "Tech 132 is delayed until 11:30."]},
+    {"id": "T09", "lines": ["Van collected. I will be off duty for the rest of today."]},
+    {"id": "T10", "lines": ["Tech 144 was expected back at 11:20.", "Updated roster confirms technician 144 will miss the rest of today's shift."]}
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "days": {
+    "quay": {
+      "now": "08:10", "depot": "Base",
+      "technicians": [
+        {"id": 61, "location": "Base", "shift": ["08:00", "10:00"], "skills": ["lift"]},
+        {"id": 73, "location": "Base", "shift": ["08:00", "10:00"], "skills": ["lift", "meter"]},
+        {"id": 89, "location": "Base", "shift": ["08:18", "10:00"], "skills": ["meter"]}
+      ],
+      "visits": [
+        {"id": "Q1", "location": "Wharf", "technician": 61, "start": "08:22", "locked": false,
+         "required_skill": "lift", "duration_minutes": 15, "customer_window": ["08:22", "08:40"]},
+        {"id": "Q2", "location": "Pier", "technician": 73, "start": "08:30", "locked": false,
+         "required_skill": "meter", "duration_minutes": 12, "customer_window": ["08:28", "08:44"]},
+        {"id": "Q3", "location": "Lab", "technician": 89, "start": "08:52", "locked": true,
+         "required_skill": "meter", "duration_minutes": 15, "customer_window": ["08:50", "09:15"]}
+      ],
+      "travel_minutes": {
+        "Base":  {"Base": 0, "Wharf": 11, "Pier": 12, "Lab": 18},
+        "Wharf": {"Base": 9, "Wharf": 0, "Pier": 6, "Lab": 13},
+        "Pier":  {"Base": 15, "Wharf": 7, "Pier": 0, "Lab": 10},
+        "Lab":   {"Base": 14, "Wharf": 10, "Pier": 8, "Lab": 0}
+      }
+    },
+    "press": {
+      "now": "10:05", "depot": "Garage",
+      "technicians": [
+        {"id": 64, "location": "Print", "shift": ["09:00", "11:10"], "skills": ["calibration", "filter"]},
+        {"id": 78, "location": "Garage", "shift": ["10:00", "10:40"], "skills": ["filter"]}
+      ],
+      "visits": [
+        {"id": "K1", "location": "Print", "technician": 64, "start": "09:52", "locked": true,
+         "required_skill": "calibration", "duration_minutes": 20, "customer_window": ["09:45", "10:38"]},
+        {"id": "K2", "location": "Print", "technician": 64, "start": "10:13", "locked": false,
+         "required_skill": "filter", "duration_minutes": 8, "customer_window": ["10:13", "10:25"]},
+        {"id": "K3", "location": "Archive", "technician": 64, "start": "10:35", "locked": true,
+         "required_skill": "calibration", "duration_minutes": 15, "customer_window": ["10:30", "11:00"]}
+      ],
+      "travel_minutes": {
+        "Garage":  {"Garage": 0, "Print": 11, "Archive": 15},
+        "Print":   {"Garage": 12, "Print": 0, "Archive": 10},
+        "Archive": {"Garage": 17, "Print": 14, "Archive": 0}
+      }
+    },
+    "ridge": {
+      "now": "15:10", "depot": "Shop",
+      "technicians": [
+        {"id": 93, "location": "Shop", "shift": ["15:00", "16:30"], "skills": ["door", "radio"]},
+        {"id": 82, "location": "Loft", "shift": ["14:00", "15:52"], "skills": ["door"]},
+        {"id": 76, "location": "Shop", "shift": ["15:15", "16:06"], "skills": ["radio"]}
+      ],
+      "visits": [
+        {"id": "H1", "location": "Loft", "technician": 82, "start": "15:00", "locked": true,
+         "required_skill": "door", "duration_minutes": 17, "customer_window": ["15:00", "15:30"]},
+        {"id": "H2", "location": "Turbine", "technician": 93, "start": "15:26", "locked": false,
+         "required_skill": "door", "duration_minutes": 20, "customer_window": ["15:22", "15:48"]},
+        {"id": "H3", "location": "Relay", "technician": 93, "start": "15:56", "locked": false,
+         "required_skill": "radio", "duration_minutes": 10, "customer_window": ["15:54", "16:08"]}
+      ],
+      "travel_minutes": {
+        "Shop":    {"Shop": 0, "Loft": 12, "Turbine": 10, "Relay": 13},
+        "Loft":    {"Shop": 11, "Loft": 0, "Turbine": 6, "Relay": 14},
+        "Turbine": {"Shop": 12, "Loft": 7, "Turbine": 0, "Relay": 8},
+        "Relay":   {"Shop": 9, "Loft": 10, "Turbine": 7, "Relay": 0}
+      }
+    },
+    "forge": {
+      "now": "16:20", "depot": "Yard",
+      "technicians": [
+        {"id": 105, "location": "Forge", "shift": ["16:00", "16:55"], "skills": ["test"]},
+        {"id": 113, "location": "Yard", "shift": ["16:00", "17:25"], "skills": ["test", "scale"]},
+        {"id": 126, "location": "Yard", "shift": ["16:00", "17:25"], "skills": ["test"]}
+      ],
+      "visits": [
+        {"id": "F1", "location": "Forge", "technician": 105, "start": "16:05", "locked": true,
+         "required_skill": "test", "duration_minutes": 25, "customer_window": ["16:00", "16:50"]},
+        {"id": "F2", "location": "Shed", "technician": 113, "start": "16:42", "locked": false,
+         "required_skill": "scale", "duration_minutes": 15, "customer_window": ["16:40", "17:00"]},
+        {"id": "F3", "location": "Dock", "technician": 126, "start": "16:48", "locked": true,
+         "required_skill": "test", "duration_minutes": 15, "customer_window": ["16:45", "17:10"]},
+        {"id": "F4", "location": "Shed", "technician": 113, "start": "16:27", "locked": false,
+         "required_skill": "test", "duration_minutes": 10, "customer_window": ["16:27", "16:39"]}
+      ],
+      "travel_minutes": {
+        "Yard":  {"Yard": 0, "Forge": 15, "Shed": 7, "Dock": 10},
+        "Forge": {"Yard": 13, "Forge": 0, "Shed": 8, "Dock": 9},
+        "Shed":  {"Yard": 6, "Forge": 10, "Shed": 0, "Dock": 11},
+        "Dock":  {"Yard": 9, "Forge": 11, "Shed": 10, "Dock": 0}
+      }
+    }
+  },
+  "incidents": [
+    {"id": "S01", "day": "quay", "absent": 61, "consider_overtime": {}},
+    {"id": "S02", "day": "quay", "absent": 89, "consider_overtime": {"73": 10}},
+    {"id": "S03", "day": "press", "overrun": ["K1", "10:15"], "consider_overtime": {}},
+    {"id": "S04", "day": "press", "overrun": ["K1", "10:25"], "consider_overtime": {}},
+    {"id": "S05", "day": "press", "overrun": ["K1", "10:26"], "consider_overtime": {"64": 10}},
+    {"id": "S06", "day": "ridge", "absent": 93, "consider_overtime": {"82": 3, "76": 7}},
+    {"id": "S07", "day": "ridge", "absent": 93, "consider_overtime": {"82": 2, "76": 7}},
+    {"id": "S08", "day": "forge", "absent": 113, "consider_overtime": {"105": 15, "126": 15}},
+    {"id": "S09", "day": "forge", "overrun": ["F1", "16:48"], "consider_overtime": {"105": 6}},
+    {"id": "S10", "day": "forge", "overrun": ["F1", "16:51"], "consider_overtime": {"105": 10}}
+  ]
+}

@@ -142,3 +142,8 @@ to test a local agent against simple rules. Run `python -m evaluation`
 to check the simulated inputs without starting a model.
 The [local runner guide](docs/evaluation-runner.md) shows how to practice
 on a separate visit and review the saved outcomes.
+
+The [new disruption evaluation](docs/disruption-protocol.md) separates
+schedule recovery from reading technician updates. Run
+`python -m evaluation.disruptions --check-methods` to verify its ten
+incidents and ten reports offline without scoring them.

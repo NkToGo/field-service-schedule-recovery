@@ -47,6 +47,8 @@ Report missed commitments and incorrect interpretations alongside successes.
 
 The [exhaustive comparison](recovery-verification.md) covers regular
 shifts and overtime requests on small simulated schedules.
+The [separate disruption protocol](disruption-protocol.md) fixes the
+new scheduling cases, technician updates and scoring rules before measurement.
 
 ## 3. Deliver the dispatch board
 
