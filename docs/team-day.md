@@ -53,6 +53,8 @@ Scroll a long timeline horizontally to reach the later stops.
   returns to the same disruption with the original assignments.
 - In local mode, a check mark identifies an approved change. A partial
   approval leaves uncovered work visible for follow-up.
+  [Open a saved decision](decisions.md#reopen-on-the-board) to compare
+  the two schedules after a restart.
 
 ## Forecast a disruption
 

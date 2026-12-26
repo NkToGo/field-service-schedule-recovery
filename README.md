@@ -35,7 +35,7 @@ This standalone page is for previews. It needs JavaScript but no server,
 packages or model.
 Use `python -m planner.board --no-open` to build it without launching it.
 
-### Save a simulated decision
+### Save and reopen a simulated decision
 
 To enable approval on this computer, run the board in local mode.
 
@@ -48,7 +48,11 @@ The board rechecks the plan, saves it under `local/board/` and marks
 the approved changes on the map and schedule. No one is dispatched
 or contacted. Keep the terminal open while using the board. Press
 **Ctrl+C** there to stop it.
-[Review a saved choice or keep a visit open for rescheduling](docs/decisions.md#approve-on-the-board).
+
+Run the same command again. Select **Saved decisions**, open **Hall repair**
+and switch between **Original day** and **Approved plan**. The map and
+schedule show the same visit in both views.
+[Review saved changes and uncovered work](docs/decisions.md#reopen-on-the-board).
 
 ## Open the interactive timeline
 
@@ -183,7 +187,7 @@ python scripts/verify_case.py --depart 12:42
 python -m unittest discover -s tests -v
 ```
 
-CI also exercises both standalone pages and local approval in Chrome.
+CI also exercises both standalone pages, local approval and reopening in Chrome.
 The approval checks use temporary decision files. To repeat those checks,
 run the following commands. Replace `google-chrome` with the path to a
 Chrome executable that supports `--dump-dom` if needed.

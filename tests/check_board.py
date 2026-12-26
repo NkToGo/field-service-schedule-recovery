@@ -4,6 +4,7 @@ import shutil
 import sys
 import tempfile
 import threading
+from contextlib import contextmanager
 from pathlib import Path
 
 from check_page import check_page, check_url
@@ -27,6 +28,7 @@ try {
   }
   const data = JSON.parse(get("#data").textContent)["team-day"];
   const mobile = innerWidth <= 630;
+  expect(!get("#library"), "Standalone page must not link to local records");
   expect(document.documentElement.scrollWidth <= innerWidth, "Horizontal overflow");
   expect(get("#now").textContent === "12:40" && all(".bar").length === 6, "Team snapshot");
   selected("V101");
@@ -279,7 +281,8 @@ try {
   click(".option:nth-child(2)");
   contains(".badge", "Proposed");
   const saving = get("#approve").onclick();
-  expect(get("#approve").disabled && get("#options").inert, "Choice changed while saving");
+  expect(get("#approve").disabled && get("#options").inert && get("#library").inert,
+         "Choice changed while saving");
   await saving;
   contains("#decision-title", "Option 2 approved");
   contains("#decision-note", "hall-repair-absent-11.json");
@@ -305,28 +308,92 @@ try {
 """
 
 
-def check_approval(browser, sizes):
-    def render(session):
-        return board.render(session).replace("</body>", APPROVAL + "</body>")
+REOPEN = """
+<script>
+try {
+  const get = selector => document.querySelector(selector);
+  function expect(condition, message) {
+    if (!condition) throw Error(message);
+  }
+  function contains(selector, value) {
+    expect(get(selector).innerText.includes(value), selector + " should show " + value);
+  }
+  contains(".mode", "Read-only");
+  expect(!get(".scenario").offsetWidth && !get("#example").offsetWidth, "Simulation controls in archive");
+  if (location.pathname === "/saved") {
+    expect(document.querySelectorAll("a.record").length === 2, "Saved list");
+    contains('a[href$="hall-repair-absent-11"]', "4 of 4 covered");
+    contains('a[href$="team-day-absent-38"]', "1 uncovered");
+  } else if (location.pathname.endsWith("absent-11")) {
+    contains("#archive-title", "Hall repair");
+    contains("#archive-note", "hall-repair-absent-11.json");
+    contains(".effect", "Approved · Tech 22 at 13:00");
+    get("#differences button:nth-child(2)").click();
+    contains(".code", "P3");
+    contains(".service", "13:45–14:15");
+    get("#before").click();
+    contains(".code", "P3");
+    contains(".service", "13:40–14:10");
+    expect(!get('[data-impact="approved"]'), "Changes in the original day");
+    contains('.bar[data-visit="P1"]', "13:00–13:30");
+    get("#after").click();
+    contains(".effect", "Approved · Tech 22 at 13:45");
+    contains(".follow", "14:25");
+    expect(get('#paths > path[data-tech="22"][data-from="Hall"][data-to="Pool"]'), "Approved route");
+  } else {
+    contains("#record-status", "Partial approval");
+    contains("#differences", "Needs rescheduling");
+    contains(".badge", "Uncovered");
+    contains(".code", "V301");
+    get("#before").click();
+    contains(".assigned", "Tech 38");
+    contains(".badge", "Upcoming");
+    get("#after").click();
+    expect(get(".pin.uncovered") && get(".bar.uncovered"), "Outstanding visit lost");
+  }
+  expect(document.documentElement.scrollWidth <= innerWidth, "History overflow");
+  document.body.textContent = "Reopen passed";
+} catch (error) {
+  document.body.textContent = String(error);
+}
+</script>
+"""
 
+
+@contextmanager
+def running_board(root, checks):
+    def render(session, **kwargs):
+        return board.render(session, **kwargs).replace("</body>", checks + "</body>")
+
+    with board.BoardServer(root, render) as server:
+        worker = threading.Thread(target=server.serve_forever)
+        worker.start()
+        try:
+            yield server.origin
+        finally:
+            server.shutdown()
+            worker.join()
+
+
+def check_approval(browser, sizes):
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         (root / "cases").mkdir()
         for name in ("team-day.json", "hall-repair.json"):
             shutil.copyfile(board.ROOT / "cases" / name, root / "cases" / name)
-        with board.BoardServer(root, render) as server:
-            worker = threading.Thread(target=server.serve_forever)
-            worker.start()
-            try:
-                for size in sizes:
-                    check_url(browser, server.origin + "/", "approval", size)
-                    hall = reopen(root / "local/board/hall-repair-absent-11.json")
-                    gap = reopen(root / "local/board/team-day-absent-38.json")
-                    if [c.visit for c in hall.review.changes] != ["P1", "P3"] or gap.review.uncovered != ("V301",):
-                        raise SystemExit("Saved decisions disagree with the previews.")
-            finally:
-                server.shutdown()
-                worker.join()
+        with running_board(root, APPROVAL) as origin:
+            for size in sizes:
+                check_url(browser, origin + "/", "approval", size)
+                hall = reopen(root / "local/board/hall-repair-absent-11.json")
+                gap = reopen(root / "local/board/team-day-absent-38.json")
+                if [c.visit for c in hall.review.changes] != ["P1", "P3"] or gap.review.uncovered != ("V301",):
+                    raise SystemExit("Saved decisions disagree with the previews.")
+        # Reopen in a fresh server and browser profile without the original Hall example.
+        (root / "cases/hall-repair.json").unlink()
+        with running_board(root, REOPEN) as origin:
+            for size in sizes:
+                for path in ("/saved", "/saved/hall-repair-absent-11", "/saved/team-day-absent-38"):
+                    check_url(browser, origin + path, "reopen", size)
 
 
 if __name__ == "__main__":

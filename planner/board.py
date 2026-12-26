@@ -8,9 +8,11 @@ from functools import partial
 from pathlib import Path
 
 from . import clock
-from .board_session import BoardServer, Session, read_example
+from .board_session import SITES, BoardServer, Session, check_layout, read_example
 from .day import Day, ProjectedVisit, Route, Visit, forecast, parse_day
-from .day.recovery import Option, recover
+from .day.check import Check
+from .day.recovery import Option, Stop, recover
+from .inputs import _time
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = Path(__file__).with_name("ui")
@@ -74,27 +76,32 @@ def _gap(day: Day, visit: Visit, routes: tuple[Route, ...]) -> dict:
     return {"visit": visit.id, "minutes": visit.duration_minutes, "reasons": reasons}
 
 
-def _preview(day: Day, routes: tuple[Route, ...], option: Option) -> dict:
+def _checked_rows(day: Day, routes: tuple[Route, ...], moves: tuple[Stop, ...], review: Check) -> list:
     """Project the checked stops and returns without changing the original bookings."""
     visits = {v.id: v for v in day.visits}
-    returns = {r.technician: r.back for r in option.review.returns}
+    returns = {r.technician: r.back for r in review.returns}
     rows = []
     for route in routes:
         tech = route.technician.id
         if route.ready is None:
             # Keep uncovered appointments visible at their original times.
-            stops = [s for s in route.visits if s.visit.id in option.review.uncovered]
+            stops = [s for s in route.visits if s.visit.id in review.uncovered]
         else:
             stops = []
-            for move in option.plan.stops:
+            for move in moves:
                 if move.technician != tech:
                     continue
                 visit = visits[move.visit]
                 finish = route.ready if visit.start < day.now else move.start + visit.duration_minutes
                 stops.append(ProjectedVisit(visit, move.start, finish))
         rows.append(_row(day, replace(route, visits=tuple(stops), back=returns.get(tech))))
+    return rows
+
+
+def _preview(day: Day, routes: tuple[Route, ...], option: Option) -> dict:
+    visits = {v.id: v for v in day.visits}
     return {
-        "routes": rows,
+        "routes": _checked_rows(day, routes, option.plan.stops, option.review),
         "changes": [asdict(c) for c in option.review.changes],
         "gaps": [_gap(day, visits[key], routes) for key in option.review.uncovered],
         "shift": option.plan.start_change_minutes,
@@ -132,14 +139,65 @@ def _scenarios(day: Day, offer=None) -> dict:
     return data
 
 
-def render(session: Session | None = None) -> str:
+def _record(session: Session, key: str, *, summary=False) -> dict:
+    try:
+        saved = session.load(key)
+    except FileNotFoundError:
+        return {"key": key, "error": "The saved file is missing or is not a regular file."}
+    except (OSError, ValueError, RecursionError):
+        return {"key": key, "error": "Could not verify this board decision. The file was left unchanged."}
+    day, review = saved.before, saved.review
+    result = {
+        "key": key, "approved_at": saved.approved_at, "absent": saved.absent, "overrun": saved.overrun,
+        "count": len(day.visits), "uncovered": review.uncovered, "changed": len(review.changes),
+    }
+    if saved.overrun:
+        result["site"] = next(v.location for v in day.visits if v.id == saved.overrun[0])
+    if not summary:
+        # Use the approved assignments even if today's examples or the search order differ.
+        routes = forecast(day, absent=saved.absent, overrun=saved.overrun)
+        moves = tuple(Stop(a["technician"], a["visit"], _time(a["start"], "start"))
+                      for a in sorted(saved.after["assignments"], key=lambda a: a["start"]))
+        result["original"] = snapshot(day)
+        result["plan"] = {"routes": _checked_rows(day, routes, moves, review),
+                          "changes": [asdict(c) for c in review.changes]}
+    return result
+
+
+def _history(session: Session, key: str) -> dict:
+    if key:
+        return {"record": _record(session, key)}
+    try:
+        entries = [_record(session, k, summary=True) for k in session.saved_keys()]
+    except OSError:
+        return {"history": [], "error": "Cannot read the local decision folder. Check file access."}
+    return {"history": sorted(entries, key=lambda e: e.get("approved_at", ""), reverse=True)}
+
+
+def render(session: Session | None = None, *, saved: str | None = None) -> str:
     examples = {}
-    for name in ("team-day", "hall-repair"):
-        day = parse_day(read_example(session.root if session else ROOT, name))
-        examples[name] = _scenarios(day, partial(session.offer, name, day) if session else None)
+    if saved is not None:
+        if session is None:
+            raise ValueError("saved decisions require local mode")
+        examples = _history(session, saved)
+    else:
+        for name in SITES:
+            try:
+                day = parse_day(read_example(session.root if session else ROOT, name))
+                check_layout(name, day)
+                examples[name] = _scenarios(day, partial(session.offer, name, day) if session else None)
+            except (OSError, ValueError, RecursionError):
+                if not session:
+                    raise
+                # Saved snapshots remain accessible when an example cannot be loaded.
+                examples[name] = None
     payload = json.dumps(examples, separators=(",", ":")).replace("<", r"\u003c")
     html = (UI / "board.html").read_text(encoding="utf-8")
-    html = html.replace("<!-- mode -->", "Local simulation" if session else "Offline simulation")
+    mode = "Local simulation" if session else "Offline simulation"
+    html = html.replace("<!-- mode -->", "Read-only" if saved is not None else mode)
+    if session:
+        html = html.replace("<!-- navigation -->", '<a id="library" href="/saved">Saved decisions</a>'
+                            if saved is None else '<a id="library" href="/">Simulation</a>')
     html = html.replace("/* styles */", (UI / "board.css").read_text(encoding="utf-8"))
     html = html.replace("/* script */", (UI / "board.js").read_text(encoding="utf-8"))
     return html.replace("<!-- snapshot -->", payload)
@@ -147,7 +205,7 @@ def render(session: Session | None = None) -> str:
 
 def main():
     parser = argparse.ArgumentParser(prog="python -m planner.board", description=__doc__)
-    parser.add_argument("--local", action="store_true", help="enable simulated approval on this computer")
+    parser.add_argument("--local", action="store_true", help="approve and reopen simulations on this computer")
     parser.add_argument("--no-open", action="store_true", help="do not launch a browser")
     args = parser.parse_args()
     path = ROOT / "dist/board.html"

@@ -37,8 +37,30 @@ Check **Keep Market V301 open for rescheduling** to acknowledge the gap.
 Only the five covered visits are approved. V301 stays uncovered. A
 blocked day has no approval action. The board grants no overtime.
 
-Press **Ctrl+C** in the terminal to stop the board. To inspect the saved
-Hall decision after closing or reloading the page, run the following command.
+## Reopen on the board
+
+Press **Ctrl+C** in the terminal to stop the board. Start it again with
+`python -m planner.board --local` and select **Saved decisions**.
+The list shows the latest approvals first. Each row identifies the
+disruption, approval time in UTC and how many visits were covered.
+
+Open **Hall repair · Tech 11 absent**. Select the Hall visit, then switch
+between **Original day** and **Approved plan**. For the first option
+above, the visit moves from technician 11 at 13:00 to 33 at 13:10.
+The selection stays on the Hall as the route and schedule change.
+For the partial decision, open **Team day · Tech 38 absent** and
+select the Market visit to see the work still owed to the customer.
+
+This view is read-only. It uses the original day stored in the file
+and rechecks the approved assignments each time you open it. It works
+even if the example has changed or is missing. **All saved decisions**
+returns to the list. **Simulation** opens the current examples.
+
+The list covers regular-shift decisions for the two board examples
+under `local/board/`. A missing, damaged or mismatched record cannot
+be displayed as an approval. Other decisions remain available and no
+file is repaired or replaced. For command-line decisions or a detailed
+validation message, use `--reopen` with the file path.
 
 ```sh
 python -m planner.day local/board/hall-repair-absent-11.json --reopen
@@ -47,10 +69,9 @@ python -m planner.day local/board/hall-repair-absent-11.json --reopen
 Each example has one decision file per absent technician or new repair
 finish time. For example, a 13:00 finish at the Mill uses
 `local/board/team-day-overrun-1300.json`. All options for that disruption
-share the file. The page starts with the original day after a reload.
-If you lost the confirmation, review and approve the same choice again
-to retrieve the original decision. A different choice reports a conflict
-and leaves the file unchanged.
+share the file. If you lost the confirmation, check **Saved decisions**
+first. Repeating an approval with the same inputs retrieves the original
+decision. A different choice reports a conflict and leaves the file unchanged.
 
 ## Review the exact assignments
 

@@ -28,11 +28,32 @@
         <option value="hall-repair">Hall repair</option>
       </select>
       <span class="mode"><!-- mode --></span>
+      <!-- navigation -->
       <span class="time"><svg aria-hidden="true"><use href="#clock"/></svg><span id="now"></span></span>
     </div>
   </header>
   <noscript>Enable JavaScript to explore the simulated team day offline.</noscript>
   <main class="wrap">
+    <div id="example-error" role="alert" hidden></div>
+    <section class="panel archive" aria-labelledby="archive-title" hidden>
+      <div class="archive-top">
+        <h2 id="archive-title">Saved decisions</h2>
+        <a id="all-decisions" href="/saved" hidden>All saved decisions</a>
+      </div>
+      <div id="archive-note"></div>
+      <div id="records"></div>
+      <div id="review" hidden>
+        <div class="review-heading">
+          <strong id="record-status"></strong>
+          <div class="modes" role="group" aria-label="Compare saved schedules">
+            <button id="before">Original day</button>
+            <button id="after">Approved plan</button>
+          </div>
+        </div>
+        <div id="differences" aria-label="Recorded changes" role="group"></div>
+        <span class="sr" id="review-status" role="status"></span>
+      </div>
+    </section>
     <section class="panel scenario" aria-labelledby="scenario-title">
       <div class="toolbar">
         <h2 id="scenario-title">Forecast</h2>

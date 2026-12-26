@@ -17,6 +17,10 @@ from planner.day.decision import reopen
 from planner.day.recovery import recover
 
 
+def embedded(page):
+    return json.loads(re.search(r'id="data">(.*?)</script>', page)[1])
+
+
 class ApprovalTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -97,6 +101,91 @@ class ApprovalTests(unittest.TestCase):
             self.assertEqual(saved.after, proposal)
             self.assertTrue(all(r.limit == 0 for r in saved.review.returns))
 
+    def test_reopen_uses_checked_snapshot_even_without_examples_or_search(self):
+        examples = embedded(board.render(self.session))
+        cases = [
+            ("hall-repair", examples["hall-repair"]["absences"][0], 1),
+            ("team-day", examples["team-day"]["absences"][1], 0),
+            ("team-day", examples["team-day"]["overruns"][4], 1),
+        ]
+        expected = {}
+        for name, row, rank in cases:
+            option = row["options"][rank]
+            gaps = [g["visit"] for g in option["gaps"]]
+            status, result = self.save(option["choice"], *gaps)
+            self.assertEqual(status, 200)
+            path = self.root / result["path"]
+            expected[path.stem] = (name, option, result, path.read_bytes())
+        (self.root / "cases/hall-repair.json").unlink()
+        (self.root / "cases/team-day.json").write_text("{", encoding="utf-8")
+        fresh = Session(self.root)
+        with patch.object(board, "recover", side_effect=AssertionError("unexpected search")):
+            self.assertIsNone(embedded(board.render(fresh))["team-day"])
+            entries = embedded(board.render(fresh, saved=""))["history"]
+            self.assertCountEqual([e["key"] for e in entries], expected)
+            for key, (name, option, result, raw) in expected.items():
+                with patch.object(decision, "check", wraps=decision.check) as check:
+                    view = embedded(board.render(fresh, saved=key))["record"]
+                    check.assert_called_once()
+                self.assertEqual(view["approved_at"], result["approved_at"])
+                self.assertEqual(view["original"]["routes"], examples[name]["routes"])
+                self.assertEqual(view["plan"]["routes"], option["routes"])
+                self.assertEqual(view["plan"]["changes"], option["changes"])
+                self.assertEqual(view["uncovered"], [g["visit"] for g in option["gaps"]])
+                self.assertEqual((self.root / result["path"]).read_bytes(), raw)
+        self.assertEqual(fresh.choices, {})
+
+    def test_one_bad_record_cannot_hide_or_replace_another(self):
+        self.assertEqual(self.session.saved_keys(), [])
+        (choice, _), _ = self.offer("hall-repair", absent=11)
+        _, receipt = self.save(choice)
+        path = self.root / receipt["path"]
+        raw = path.read_bytes()
+        wrong_event = path.with_name("hall-repair-absent-33.json")
+        wrong_day = path.with_name("team-day-absent-11.json")
+        damaged = path.with_name("team-day-absent-38.json")
+        wrong_event.write_bytes(raw)
+        wrong_day.write_bytes(raw)
+        damaged.write_bytes(b"broken")
+        path.with_name("unrelated.json").write_bytes(raw)
+        entries = embedded(board.render(self.session, saved=""))["history"]
+        self.assertEqual(len(entries), 4)
+        self.assertEqual([e["key"] for e in entries if "error" not in e], [path.stem])
+        for other in (wrong_event, wrong_day, damaged):
+            entry = embedded(board.render(self.session, saved=other.stem))["record"]
+            self.assertIn("error", entry)
+            self.assertNotIn("plan", entry)
+        self.assertEqual(damaged.read_bytes(), b"broken")
+        self.assertEqual(path.read_bytes(), raw)
+
+    def test_saved_clock_and_route_order_are_independent_of_simulation_and_json_order(self):
+        _, (choice, _) = self.offer("hall-repair", absent=11)
+        _, result = self.save(choice)
+        path = self.root / result["path"]
+        record = json.loads(path.read_bytes())
+        record["after"]["assignments"].reverse()
+        path.write_text(json.dumps(record), encoding="utf-8")
+        current = read_example(self.root, "hall-repair")
+        current["now"] = "12:41"
+        (self.root / "cases/hall-repair.json").write_text(json.dumps(current), encoding="utf-8")
+        session = Session(self.root)
+        self.assertEqual(embedded(board.render(session))["hall-repair"]["now"], 761)
+        saved = embedded(board.render(session, saved=path.stem))["record"]
+        self.assertEqual(saved["original"]["now"], 760)
+        route = next(r for r in saved["plan"]["routes"] if r["tech"] == 22)
+        self.assertEqual([s["id"] for s in route["stops"]], ["P2", "P1", "P3"])
+
+    def test_reopen_refuses_lost_acknowledgment_and_disallowed_overtime(self):
+        (choice, _), = self.offer("team-day", absent=38)
+        _, result = self.save(choice, "V301")
+        path = self.root / result["path"]
+        saved = json.loads(path.read_bytes())
+        for changes in ({"reschedule": []}, {"authorized_overtime": [{"technician": 14, "minutes": 5}]}):
+            path.write_text(json.dumps({**saved, **changes}), encoding="utf-8")
+            view = embedded(board.render(self.session, saved=path.stem))["record"]
+            self.assertIn("error", view)
+            self.assertNotIn("plan", view)
+
     def test_local_page_accepts_only_its_own_choices_and_never_serves_files(self):
         with BoardServer(self.root, board.render) as server:
             self.assertEqual(server.server_address[0], "127.0.0.1")
@@ -115,7 +204,7 @@ class ApprovalTests(unittest.TestCase):
             try:
                 status, page = request("/")
                 self.assertEqual(status, 200)
-                data = json.loads(re.search(r'id="data">(.*?)</script>', page)[1])
+                data = embedded(page)
                 self.assertFalse(data["team-day"]["absences"][0]["options"])
                 choice = data["hall-repair"]["absences"][0]["options"][1]["choice"]
                 body = json.dumps({"choice": choice, "reschedule": []})
@@ -132,6 +221,17 @@ class ApprovalTests(unittest.TestCase):
                 self.assertTrue((self.root / path).is_file())
                 self.assertEqual(request("/" + path)[0], 404)
                 self.assertEqual(request("/approve")[0], 404)
+                self.assertEqual(request("/saved/../cases/hall-repair.json")[0], 404)
+                self.assertEqual(request("/saved/hall-repair-absent-11.json")[0], 404)
+                self.assertEqual(request("/saved", body, **headers)[0], 403)
+                item, = embedded(request("/saved")[1])["history"]
+                url = "/saved/" + item["key"]
+                self.assertEqual(embedded(request(url)[1])["record"]["changed"], 2)
+                (self.root / path).unlink()
+                missing = embedded(request(url)[1])["record"]
+                self.assertIn("missing", missing["error"])
+                self.assertNotIn("plan", missing)
+                self.assertEqual(embedded(request("/saved")[1])["history"], [])
             finally:
                 server.shutdown()
                 worker.join()

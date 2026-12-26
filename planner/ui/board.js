@@ -5,7 +5,7 @@ const examples = JSON.parse($("data").textContent);
 let now, depot, original, absences, overruns, start;
 let disruption, preview;
 const receipts = new Map();
-const approved = () => preview && receipts.get(disruption)?.option === preview;
+const approved = () => preview && (preview === examples.record?.plan || receipts.get(disruption)?.option === preview);
 const changeLabel = () => approved() ? "Approved" : "Proposed";
 const clock = t => String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0")
   + (t >= 1440 ? " +1d" : "");
@@ -17,6 +17,7 @@ let routes, visits, current, end;
 
 const changeFor = stop => preview?.changes.find(c => c.visit === stop.id);
 const assignment = a => `Tech ${a.technician} at ${clock(a.start)}`;
+const timestamp = entry => entry.approved_at.replace("T", " ").replace("Z", " UTC");
 
 function consequence(stop) {
   const change = changeFor(stop);
@@ -407,7 +408,7 @@ function showDecision(rank) {
       ? `Partial approval · Option ${savedRank} · ${gaps.join(", ")} still needs cover`
       : `Option ${savedRank} approved`;
     const action = receipt.reused ? "Reused local decision" : "Saved locally";
-    note.textContent = `${action} · ${receipt.approved_at.replace("T", " ").replace("Z", " UTC")} · ${receipt.path}`;
+    note.textContent = `${action} · ${timestamp(receipt)} · ${receipt.path}`;
     if (!approved()) add(note, "div", "", `Viewing ${preview ? "another preview" : "the forecast"}. Select Option ${savedRank} to see the saved plan.`);
   } else if (preview && !preview.choice) {
     title.textContent = "Preview only";
@@ -435,7 +436,7 @@ $("approve").onclick = async () => {
   if (!canApprove() || $("approve").disabled) return;
   const option = preview, route = disruption;
   const reschedule = [...$("follow-up").querySelectorAll("input:checked")].map(box => box.value);
-  const controls = document.querySelectorAll("#example, .toolbar, #options, #forecast, #follow-up");
+  const controls = document.querySelectorAll("#example, #library, .toolbar, #options, #forecast, #follow-up");
   for (const control of controls) control.inert = true;
   $("approve").disabled = true;
   $("approve").textContent = "Checking and saving…";
@@ -507,7 +508,16 @@ function showPlan(option, preferred) {
   $("map-label").textContent = map;
   $("detail-title").textContent = option ? view : "Visit details";
   $("schedule-label").textContent = option ? view : disruption ? "Team forecast" : "Team schedule";
-  routes = option?.routes ?? original.map(r => r.tech === disruption?.tech ? disruption : r);
+  const first = preferred ?? option?.changes[0]?.visit ?? disruption?.stops[0].id;
+  drawDay(option?.routes ?? original.map(r => r.tech === disruption?.tech ? disruption : r), first);
+  showDecision(rank);
+  if (disruption) $("announcement").textContent = option
+    ? view + ". " + $("options").children[rank - 1].innerText
+    : $("impact").innerText + ". " + $("coverage").innerText + ". " + $("findings").innerText;
+}
+
+function drawDay(rows, first) {
+  routes = rows;
   visits = routes.flatMap(r => r.stops.map(stop => ({route: r, stop})));
   const gaps = visits.filter(v => v.stop.start === null).length;
   const locked = visits.filter(v => v.stop.locked).length;
@@ -517,13 +527,8 @@ function showPlan(option, preferred) {
     : `${visits.length} visits · ${active} in progress · ${locked} locked`;
   makeMap();
   makeSchedule();
-  const first = preferred ?? option?.changes[0]?.visit ?? disruption?.stops[0].id;
   select(Math.max(0, visits.findIndex(v => v.stop.id === first)));
   drawPaths();
-  showDecision(rank);
-  if (disruption) $("announcement").textContent = option
-    ? view + ". " + $("options").children[rank - 1].innerText
-    : $("impact").innerText + ". " + $("coverage").innerText + ". " + $("findings").innerText;
 }
 
 // Each simulation replaces just one original route. Scenarios never accumulate.
@@ -574,15 +579,21 @@ function reset() {
   show();
 }
 
-function loadExample() {
-  ({now, depot, routes: original, absences, overruns} = examples[$("example").value]);
+function setDay(day) {
+  ({now, depot, routes: original} = day);
   start = Math.floor(Math.min(now, ...original.flatMap(r => r.stops.map(s => s.start))) / 60) * 60;
+  $("now").textContent = clock(now);
+}
+
+function loadExample() {
+  const day = examples[$("example").value];
+  setDay(day);
+  ({absences, overruns} = day);
   $("absent").replaceChildren();
   for (const route of absences) {
     add($("absent"), "option", "", "Tech " + route.tech).value = route.tech;
   }
   $("minutes").max = overruns.length;
-  $("now").textContent = clock(now);
   reset();
 }
 $("example").onchange = loadExample;
@@ -609,6 +620,114 @@ function showSelected(container) {
 }
 $("to-map").onclick = () => showSelected("map");
 $("to-schedule").onclick = () => showSelected("rows");
-loadExample();
-new ResizeObserver(drawPaths).observe($("map"));
-new ResizeObserver(checkWidth).observe($("rows"));
+
+function incident(entry) {
+  const name = entry.key.startsWith("team-day-") ? "Team day" : "Hall repair";
+  const event = entry.overrun ? `${entry.site} finish ${entry.overrun[1]}` : `Tech ${entry.absent} absent`;
+  return name + " · " + event;
+}
+
+function coverage(entry) {
+  const gaps = entry.uncovered.length;
+  const status = gaps ? `${gaps} uncovered` : `${entry.changed} changed`;
+  return `${entry.count - gaps} of ${entry.count} covered · ${status}`;
+}
+
+function showHistory() {
+  document.title = "Saved decisions · Field Service";
+  $("archive-note").textContent = examples.error || (examples.history.length
+    ? "Open a decision to compare the original day with the approved plan. Times of approval are in UTC."
+    : "No saved decisions yet. Approve an option in the local simulation to see it here.");
+  for (const entry of examples.history) {
+    const row = add($("records"), entry.error ? "div" : "a", "record");
+    const title = add(row, "div", "");
+    if (entry.error) {
+      add(title, "strong", "warning", entry.key + ".json");
+      add(title, "span", "", entry.error);
+      continue;
+    }
+    row.href = "/saved/" + entry.key;
+    add(title, "strong", "", incident(entry));
+    add(title, "span", "", timestamp(entry));
+    add(row, "span", entry.uncovered.length ? "warning" : "complete", coverage(entry));
+    add(row, "b", "", "Open →");
+  }
+}
+
+function showRecord(entry) {
+  document.title = (entry.error ? "Decision unavailable" : incident(entry)) + " · Saved decision";
+  $("all-decisions").hidden = false;
+  if (entry.error) {
+    $("archive-title").textContent = "Decision unavailable";
+    $("archive-note").textContent = entry.key + ".json · " + entry.error;
+    return;
+  }
+  setDay(entry.original);
+  $("archive-title").textContent = incident(entry);
+  $("archive-note").textContent = `Saved decision · Approved ${timestamp(entry)} · local/board/${entry.key}.json`;
+  $("review").hidden = false;
+  $("record-status").textContent = (entry.uncovered.length ? "Partial approval · " : "") + coverage(entry);
+  if (entry.uncovered.length) $("record-status").classList.add("warning");
+  const stops = original.flatMap(r => r.stops);
+  const first = entry.uncovered[0] ?? entry.plan.changes[0]?.visit ?? entry.overrun?.[0];
+  function compare(after) {
+    const selected = visits ? visits[current].stop.id : first;
+    preview = after ? entry.plan : null;
+    $("before").setAttribute("aria-pressed", !after);
+    $("after").setAttribute("aria-pressed", after);
+    const title = after ? (entry.uncovered.length ? "Partial approval" : "Approved plan") : "Original day";
+    $("map-label").textContent = after ? "Saved map" : "Original map";
+    $("detail-title").textContent = $("schedule-label").textContent = title;
+    drawDay(after ? preview.routes : original, selected);
+    $("review-status").textContent = title + " · " + $("summary").textContent;
+  }
+  $("before").onclick = () => compare(false);
+  $("after").onclick = () => compare(true);
+  compare(true);
+  function difference(id, message) {
+    const stop = stops.find(s => s.id === id);
+    const button = add($("differences"), "button", "");
+    add(button, "strong", "", stop.site + " " + id);
+    add(button, "span", "", message);
+    button.onclick = () => inspect(button, visits.find(v => v.stop.id === id).stop);
+  }
+  if (entry.overrun) {
+    const [id, finish] = entry.overrun;
+    const planned = stops.find(s => s.id === id).finish;
+    difference(id, `Finish ${clock(planned)} → ${finish}`);
+  }
+  for (const change of entry.plan.changes) {
+    difference(change.visit, assignment(change.before) + " → " + assignment(change.proposed));
+  }
+  for (const id of entry.uncovered) difference(id, "Uncovered · Needs rescheduling");
+}
+
+function startBoard() {
+  const archive = examples.history || examples.record;
+  document.querySelector(".archive").hidden = !archive;
+  document.querySelector(".scenario").hidden = !!archive;
+  $("example").hidden = !!archive;
+  if (examples.record) showRecord(examples.record);
+  else if (examples.history) showHistory();
+  else {
+    for (const option of $("example").options) {
+      if (!examples[option.value]) {
+        option.disabled = true;
+        $("example-error").hidden = false;
+        $("example-error").textContent += `${option.text} could not load. Check the example and restart. `;
+      }
+    }
+    const available = [...$("example").options].find(o => !o.disabled);
+    if (available) {
+      $("example").value = available.value;
+      loadExample();
+    } else document.querySelector(".scenario").hidden = true;
+  }
+  if (routes) {
+    new ResizeObserver(drawPaths).observe($("map"));
+    new ResizeObserver(checkWidth).observe($("rows"));
+  } else {
+    for (const node of document.querySelectorAll(".map, .details, .schedule, .time")) node.hidden = true;
+  }
+}
+startBoard();

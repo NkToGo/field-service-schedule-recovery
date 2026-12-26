@@ -51,6 +51,36 @@ h2 svg:not(#paths) { width: 21px; height: 21px; color: var(--brand); stroke-widt
 .route-1 { --color: #007b74; --tint: #dff6f1; --edge: #a0ded3 }
 .route-2 { --color: #ab5019; --tint: #ffeddd; --edge: #f3c59e }
 
+/* Saved snapshots are separate from editable simulations. */
+a { color: var(--brand); font-size: 14px; font-weight: 600; text-underline-offset: 3px }
+a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
+#library { padding: 8px 0 }
+#example-error, .archive { grid-column: 1 / -1; overflow-wrap: anywhere }
+#example-error { color: var(--danger) }
+.archive { padding: 20px 22px; font-size: 14px }
+.archive-top, .record, .review-heading {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px;
+}
+.archive h2 { font-size: 20px }
+#archive-note, .record div span { color: var(--muted); font-weight: 400; font-size: 13px }
+#archive-note { margin-top: 5px }
+.record { padding: 16px 0; border-top: 1px solid var(--line); text-decoration: none }
+.record:first-child, .review-heading { margin-top: 16px }
+.record:last-child { padding-bottom: 0 }
+.record div { flex: 1 1 240px; color: var(--ink) }
+.record strong { font-size: 15px; margin-bottom: 2px }
+.record > span { padding: 5px 9px; border-radius: 6px; font-size: 13px }
+.archive .warning { color: var(--danger) }
+.record > .warning { background: var(--alert) }
+.record:hover b { text-decoration: underline }
+#review .modes button { border: 1px solid #d5d9e7; padding: 9px 12px }
+#differences { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px }
+#differences button {
+  flex: 1 1 260px; flex-direction: column; align-items: start; text-align: left; gap: 2px;
+  padding: 10px 14px; border: 1px solid #dcdfef; background: #f7f8fd; color: var(--brand);
+}
+#differences span { font-size: 13px; font-weight: 500; color: var(--ink) }
+
 /* Forecast controls and the affected route */
 .scenario { grid-column: 1 / -1; min-width: 0 }
 .toolbar, .modes, .settings, .stepper { display: flex; align-items: center }
@@ -286,6 +316,8 @@ footer { padding-block: 15px 22px }
   .who { padding-left: 9px }
 }
 @media (max-width: 970px) {
+  .top:has(#library) .brand { display: none }
+  .top:has(#library) h1 { padding-left: 0; border: 0 }
   main { gap: 14px; margin-top: 16px; grid-template-columns: 1fr 320px }
   #detail { padding-inline: 16px }
   .toolbar { flex-wrap: wrap }
@@ -316,6 +348,17 @@ footer { padding-block: 15px 22px }
   .mode { font-size: 12px }
 }
 @media (max-width: 630px) {
+  .archive { padding: 14px }
+  .archive h2 { font-size: 17px }
+  #review .modes { width: 100%; gap: 5px }
+  #review .modes button { flex: 1; justify-content: center; padding-inline: 3px; font-size: 13px }
+  .record div { flex-basis: 100% }
+  .top:has(#library) { grid-template-columns: 1fr auto auto }
+  .top:has(#library) h1 { grid-area: 1 / 1 / 2 / 3; justify-self: start }
+  .top:has(#library) #example { grid-area: 1 / 2 / 2 / 4; justify-self: end }
+  .top:has(#library) .mode { grid-area: 2 / 1 }
+  .top:has(#library) .time { grid-area: 2 / 3 }
+  #library { grid-area: 2 / 2; font-size: 13px; margin-right: 10px }
   .top { display: grid; grid-template-columns: 1fr auto; height: auto; gap: 5px; padding-block: 12px }
   .brand { display: none }
   h1 { font-size: 20px; border: 0; padding: 0 }
