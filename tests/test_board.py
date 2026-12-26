@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from planner import board
+from planner import board, clock
 from planner.day import forecast, parse_day
 
 SOURCE = Path(__file__).resolve().parents[1] / "cases/team-day.json"
@@ -16,10 +16,13 @@ def embedded(page):
 
 
 class BoardTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = embedded(board.render())
+
     def setUp(self):
         self.source = json.loads(SOURCE.read_text(encoding="utf-8"))
         self.day = parse_day(self.source)
-        self.data = embedded(board.render())
 
     def test_all_rows_and_stops_match_the_team_day_forecast(self):
         self.assertEqual(self.data["now"], self.day.now)
@@ -61,6 +64,63 @@ class BoardTests(unittest.TestCase):
         self.assertFalse(mill["active"])
         self.assertEqual(first["service_left"], 115)
         self.assertEqual(clinic["arrive"], clinic["start"])
+
+    def test_only_idle_technicians_can_be_absent_and_their_visits_remain_visible(self):
+        self.assertEqual([row["tech"] for row in self.data["absences"]], [27, 38])
+        for row in self.data["absences"]:
+            routes = forecast(self.day, absent=row["tech"])
+            route = next(r for r in routes if r.technician.id == row["tech"])
+            for key in ("ready", "back", "overtime", "service_left"):
+                self.assertIsNone(row[key])
+            for stop, projected in zip(row["stops"], route.visits, strict=True):
+                visit = projected.visit
+                self.assertEqual(stop["id"], visit.id)
+                self.assertEqual(stop["planned"], [visit.start, visit.finish])
+                self.assertEqual(stop["missed_lock"], projected.missed_lock)
+                self.assertEqual(stop["locked"], visit.locked)
+                for key in ("start", "finish", "depart", "arrive", "past_window"):
+                    self.assertIsNone(stop[key])
+
+    def test_every_later_finish_matches_an_independent_call_to_forecast(self):
+        active, = (v for v in self.day.visits if v.start < self.day.now)
+        finishes = range(active.finish + 1, 24 * 60)
+        for finish, row in zip(finishes, self.data["overruns"], strict=True):
+            with self.subTest(finish=clock(finish)):
+                routes = forecast(self.day, overrun=(active.id, clock(finish)))
+                route = next(r for r in routes if r.technician.id == active.technician)
+                self.assertEqual((row["tech"], row["ready"]), (active.technician, finish))
+                self.assertEqual((row["back"], row["overtime"]), (route.back, route.overtime))
+                self.assertEqual(row["service_left"], 90 + finish - active.finish)
+                previous = None
+                for stop, projected in zip(row["stops"], route.visits, strict=True):
+                    visit = projected.visit
+                    self.assertEqual(stop["id"], visit.id)
+                    self.assertEqual(stop["planned"], [visit.start, visit.finish])
+                    self.assertEqual((stop["start"], stop["finish"]), (projected.start, projected.finish))
+                    self.assertEqual(stop["missed_lock"], projected.missed_lock)
+                    self.assertEqual(stop["past_window"], projected.past_window)
+                    if previous:
+                        travel = self.day.travel_minutes[previous.visit.location][visit.location]
+                        self.assertEqual(stop["depart"], previous.finish)
+                        self.assertEqual(stop["arrive"], previous.finish + travel)
+                    else:
+                        self.assertIsNone(stop["depart"])
+                        self.assertIsNone(stop["arrive"])
+                    previous = projected
+
+    def test_extra_minutes_cross_distinct_lock_window_and_return_boundaries(self):
+        cases = self.data["overruns"]
+        for extra, late, window, overtime in [
+            (5, 0, 0, 0), (6, 1, 0, 0), (20, 15, 0, 0), (21, 16, 1, 0),
+            (25, 20, 5, 0), (26, 21, 6, 1), (30, 25, 10, 5),
+        ]:
+            row = cases[extra - 1]
+            mill, clinic, market = row["stops"]
+            self.assertEqual(clinic["start"] - clinic["planned"][0], late)
+            self.assertEqual(clinic["missed_lock"], late > 0)
+            self.assertEqual(clinic["past_window"], window)
+            self.assertEqual((mill["past_window"], market["past_window"]), (overtime, overtime))
+            self.assertEqual(row["overtime"], overtime)
 
     def test_build_only_and_default_launch_are_self_contained(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(board.webbrowser, "open") as launch:

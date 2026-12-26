@@ -16,17 +16,47 @@
     <symbol id="forward" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
     <symbol id="bars" viewBox="0 0 24 24"><path d="M3 4v16M7 6h9M10 12h11M7 18h6"/></symbol>
     <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="away" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2m1-15 5 5m0-5-5 5"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 1 7M4 4v6h6"/></symbol>
   </svg>
   <header>
     <div class="wrap top">
       <div class="brand"><i aria-hidden="true"></i>Field Service</div>
       <h1>Dispatch board</h1>
-      <span class="mode">Read-only simulation</span>
+      <span class="mode">Offline simulation</span>
       <span class="time"><svg aria-hidden="true"><use href="#clock"/></svg><span id="now"></span></span>
     </div>
   </header>
   <noscript>Enable JavaScript to explore the simulated team day offline.</noscript>
   <main class="wrap">
+    <section class="panel scenario" aria-labelledby="scenario-title">
+      <div class="toolbar">
+        <h2 id="scenario-title">Forecast</h2>
+        <div class="modes" role="group" aria-label="Simulate one disruption">
+          <button id="absence" aria-pressed="false"><svg aria-hidden="true"><use href="#away"/></svg>Absence</button>
+          <button id="overrun" aria-pressed="false"><svg aria-hidden="true"><use href="#clock"/></svg>Overrun</button>
+        </div>
+        <div id="baseline" class="settings">Original day · Choose a disruption to see its impact.</div>
+        <div id="absence-controls" class="settings" hidden>
+          <label for="absent">Technician</label>
+          <select id="absent"></select>
+          <span>Absent for the rest of the day</span>
+        </div>
+        <div id="overrun-controls" class="settings" hidden>
+          <label for="minutes">Extra minutes</label>
+          <div class="stepper">
+            <button id="less" aria-label="One minute less">−</button>
+            <input id="minutes" type="number" inputmode="numeric" min="1" step="1" required aria-describedby="error">
+            <button id="more" aria-label="One minute more">+</button>
+          </div>
+          <span id="finish"></span>
+        </div>
+        <button id="reset" aria-label="Reset to original day"><svg aria-hidden="true"><use href="#undo"/></svg>Reset</button>
+      </div>
+      <div id="error" role="alert"></div>
+      <div id="impact" aria-label="Affected route" role="group" hidden></div>
+      <span class="sr" id="announcement" role="status"></span>
+    </section>
     <section class="panel map" aria-labelledby="map-title">
       <div class="heading">
         <h2 id="map-title"><svg aria-hidden="true"><use href="#route"/></svg>Route map</h2>
@@ -54,7 +84,7 @@
     </section>
     <section class="panel schedule" aria-labelledby="schedule-title">
       <div class="heading">
-        <h2 id="schedule-title"><svg aria-hidden="true"><use href="#bars"/></svg>Team schedule</h2>
+        <h2 id="schedule-title"><svg aria-hidden="true"><use href="#bars"/></svg><span id="schedule-label">Team schedule</span></h2>
         <span id="summary"></span>
         <div class="legend">
           <span><svg aria-hidden="true"><use href="#lock"/></svg>Locked</span>
@@ -62,10 +92,11 @@
           <span><i class="off"></i>Off shift</span>
         </div>
       </div>
-      <div id="rows"></div>
+      <div id="scroll-hint" hidden>Scroll the timeline horizontally to see later times and shift returns.</div>
+      <div id="rows" role="region" aria-label="Technician timeline"></div>
     </section>
   </main>
-  <footer class="wrap">Select a visit on the map or schedule to follow its route. A lock fixes the technician and start time.</footer>
+  <footer class="wrap">Forecast only. Assignments stay fixed and overtime requires approval. A lock fixes the technician and start time.</footer>
   <script type="application/json" id="data"><!-- snapshot --></script>
   <script>/* script */</script>
 </body>

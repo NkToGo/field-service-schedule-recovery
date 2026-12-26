@@ -4,8 +4,8 @@ A technician drops out at lunchtime. Who can still reach the customer,
 finish the job and get back before the shift ends?
 
 > [!TIP]
-> **[Open the dispatch board](#open-the-dispatch-board)** to follow a
-> team through the afternoon, or [try a one-minute dispatch decision](cases/task-1181/README.md).
+> **[Open the dispatch board](#open-the-dispatch-board)** to test an
+> absence or a late finish, or [try a one-minute dispatch decision](cases/task-1181/README.md).
 
 ## Open the dispatch board
 
@@ -16,15 +16,18 @@ Use `python3` if that is the Python command on your system.
 python -m planner.board
 ```
 
-At **12:40** technician 14 has 15 minutes of work left at the Mill.
-Select **Clinic** on the map or schedule. The appointment is locked
-for 13:15. A 15-minute drive from the Mill leaves just five minutes
-to spare. Select **27** at the Mill to see the other visit there.
+At **12:40** technician 14 is repairing a pump at the Mill. Choose
+**Overrun** to add five minutes. The 15-minute drive still gets them
+to the Clinic at its locked 13:15 start. Press **+** once, then select
+**Clinic** to see why the commitment fails.
 
-The board opens `dist/board.html`, a read-only [simulated team day](docs/team-day.md#read-the-dispatch-board).
-It runs offline in a browser with JavaScript enabled, without a server,
-packages or a model. Use `python -m planner.board --no-open` to build
-the file without launching it.
+Switch to **Absence** to see which visits need cover when technician 27
+is out. Choose **Reset** to restore the original day.
+
+The command opens `dist/board.html`, an offline [simulated team day](docs/team-day.md#read-the-dispatch-board).
+Forecasts keep the original assignments. Nothing is booked or approved.
+The page needs JavaScript but no server, packages or model.
+Use `python -m planner.board --no-open` to build it without launching it.
 
 ## Open the interactive timeline
 

@@ -4,12 +4,17 @@
   --line: #e2e5ef;
   --brand: #5742d1;
   --now-color: #bc3656;
+  --danger: #ac2540;
+  --alert: #fff0f2;
+  --amber: #8b5208;
   font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   background: #f5f6fb;
   color: var(--ink);
 }
 * { box-sizing: border-box }
+[hidden] { display: none !important }
+.sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
 body, h1, h2, h3, dl, dd { margin: 0 }
 .wrap { width: min(94%, 1380px); margin-inline: auto }
 .icons { position: absolute; width: 0; height: 0 }
@@ -18,7 +23,7 @@ button {
   background: white; color: inherit; border: 0; font: inherit; cursor: pointer;
   padding: 0; border-radius: 7px; font-weight: 600;
 }
-button:focus-visible { outline: 3px solid #131634; outline-offset: 3px; z-index: 3 }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #131634; outline-offset: 3px; z-index: 3 }
 button:hover { filter: brightness(.94) }
 .top, .brand, .mode, .time, h2, button, .heading, .controls, .visit, .service,
 dd, strong, .legend, .legend span, #key, #key span, .choices {
@@ -45,6 +50,40 @@ h2 svg:not(#paths) { width: 21px; height: 21px; color: var(--brand); stroke-widt
 .route-1 { --color: #007b74; --tint: #dff6f1; --edge: #a0ded3 }
 .route-2 { --color: #ab5019; --tint: #ffeddd; --edge: #f3c59e }
 
+/* Forecast controls and the affected route */
+.scenario { grid-column: 1 / -1; min-width: 0 }
+.toolbar, .modes, .settings, .stepper { display: flex; align-items: center }
+.toolbar { gap: 20px; padding: 14px 22px; font-size: 14px }
+.modes { gap: 8px }
+.toolbar button, select, .stepper { border: 1px solid #d5d9e7; height: 38px; border-radius: 8px; padding-inline: 12px }
+.modes button[aria-pressed=true] { color: white; border-color: var(--brand); background: var(--brand) }
+.toolbar button[aria-disabled=true], #reset[aria-disabled=true] { color: #737990; cursor: default; filter: none }
+.settings { gap: 12px; color: var(--muted); border-left: 1px solid var(--line); padding-left: 20px }
+.settings label { color: var(--ink); font-weight: 600 }
+.settings select, .settings input { font: inherit; font-weight: 600; color: var(--brand); background: white }
+.stepper { padding: 0 }
+.stepper button { width: 36px; border: 0; justify-content: center; height: 100%; color: var(--brand); font-size: 19px }
+.stepper input {
+  width: 54px; text-align: center; height: 100%; border: 0; border-inline: 1px solid var(--line);
+  appearance: textfield; border-radius: 0;
+}
+.stepper input::-webkit-inner-spin-button { appearance: none }
+#reset { margin-left: auto; color: var(--brand) }
+#error:not(:empty) { padding: 0 22px 14px; font-size: 14px; color: var(--danger) }
+#minutes[aria-invalid=true] { color: var(--danger); background: var(--alert) }
+#impact { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; padding: 0 22px 16px }
+#impact > * {
+  display: flex; flex-direction: column; align-items: stretch; gap: 0; text-align: left; font-weight: 500; border-radius: 9px;
+  padding: 10px 12px; background: #f3f5fa; color: var(--muted); font-size: 13px;
+}
+#impact strong { color: var(--ink); font-size: 14px; gap: 5px; margin-bottom: 3px }
+#impact strong span { font-size: 12px; font-weight: 500 }
+#impact strong svg:not(#paths) { width: 14px; height: 14px; stroke-width: 2.2; flex-shrink: 0 }
+#impact strong svg:last-child { margin-left: auto }
+#impact .changed, .effect.changed { color: var(--amber); background: #fff5e3 }
+#impact .conflict, .effect.conflict, .follow.conflict, .badge.warning { color: var(--danger); background: var(--alert) }
+#impact .conflict strong, #impact .changed strong, .follow.conflict strong { color: inherit }
+
 /* The site labels and route curves share the same coordinate system. */
 .map { display: flex; flex-direction: column; container-type: inline-size }
 #map {
@@ -69,9 +108,20 @@ h2 svg:not(#paths) { width: 21px; height: 21px; color: var(--brand); stroke-widt
 [data-site="Market"] { left: 84%; top: 46% }
 [data-site="Depot"] { left: 48%; top: 79%; color: white; background: var(--ink); padding: 11px 15px; border: none }
 .choices { margin-top: 5px; gap: 5px }
-.pin { min-width: 49px; justify-content: center; gap: 4px; padding: 5px 7px; color: var(--color); background: var(--tint); font-size: 14px }
+.pin { position: relative; min-width: 49px; justify-content: center; gap: 4px; padding: 5px 7px; color: var(--color); background: var(--tint); font-size: 14px }
 .pin svg:not(#paths), .bar svg:not(#paths), .legend svg:not(#paths), dd svg:not(#paths) { width: 14px; height: 14px; stroke-width: 2.3 }
 .pin[aria-pressed=true] { color: white; background: var(--color) }
+.uncovered { --color: var(--danger); --tint: var(--alert); --edge: #edacb8 }
+.pin.uncovered, .bar.uncovered { border: 1px dashed var(--danger) }
+.pin[data-impact=conflict]::after, .bar[data-impact=conflict]::after {
+  content: "!"; position: absolute; top: -8px; right: -5px; border-radius: 50%;
+  font: bold 12px/16px system-ui; width: 16px; text-align: center;
+  color: white; background: var(--danger); box-shadow: 0 0 0 2px white;
+}
+.pin[data-impact=conflict]::after { top: auto; bottom: -7px; right: -3px }
+.absent .sample { background: none; border-top: 2px dashed var(--danger) }
+.absent .sample::before { display: none }
+.warning, .absent .state strong, #key .absent { color: var(--danger) }
 .site:has([aria-pressed=true]) { border-color: #696f89; box-shadow: 0 4px 12px #24285020 }
 .dot { height: 6px; width: 6px; border-radius: 50%; background: currentColor }
 #key { min-height: 46px; gap: 30px; justify-content: center; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600 }
@@ -92,6 +142,8 @@ h3 { font-size: 24px; letter-spacing: -.75px }
 .live::before { content: ""; display: inline-block; vertical-align: 2px; margin-right: 6px; background: #07875d; width: 6px; height: 6px; border-radius: 50% }
 .service { color: var(--muted); gap: 10px; font-size: 14px; margin-top: 3px }
 .service strong { color: var(--ink); font-size: 18px; letter-spacing: -.35px; font-weight: 600 }
+.service { flex-wrap: wrap }
+.effect { font-size: 13px; margin-top: 10px; border-radius: 8px; padding: 8px 12px }
 dl { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 14px; border-top: 1px solid var(--line); padding-block: 14px 16px; font-size: 14px }
 dt { color: var(--muted) }
 dd { font-weight: 600; justify-content: end; gap: 5px }
@@ -101,17 +153,21 @@ dd { font-weight: 600; justify-content: end; gap: 5px }
 .follow span { display: block; font-size: 13px; margin-top: 4px; margin-left: 26px }
 
 /* Time scale and team rows */
-.schedule { grid-column: 1 / -1 }
+.schedule { grid-column: 1 / -1; min-width: 0 }
+#rows { overflow-x: auto; border-radius: 0 0 14px 14px }
+#scroll-hint { padding: 8px 18px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line) }
+#rows:focus-visible { outline: 3px solid var(--brand); outline-offset: -3px }
+.shift b { display: block; font-size: 12px }
 .schedule .heading { justify-content: start; gap: 20px }
 .legend { margin-left: auto; gap: 18px }
 .legend span { gap: 5px }
 .legend i { width: 18px; height: 13px; border-radius: 3px }
 .drive { background: repeating-linear-gradient(-50deg, #e1e4ee 0 3px, #b0b6ca 3px 5px) }
 .off { background: #eef0f6 }
-.row { display: grid; grid-template-columns: 162px 135px minmax(0, 1fr) 126px; align-items: center; padding-inline: 22px }
+.row { display: grid; grid-template-columns: 162px 135px minmax(0, 1fr) 126px; min-width: calc(var(--track-width) + 467px); align-items: center; padding-inline: 22px }
 .headings { height: 41px; font-size: 12px; font-weight: 600; color: var(--muted); background: #fafbfe }
 .axis { position: relative; display: flex; align-items: center }
-.axis > * { position: absolute; transform: translateX(-50%) }
+.axis > * { position: absolute; transform: translateX(-50%); white-space: nowrap }
 .axis b { background: var(--now-color); color: white; border-radius: 5px; padding: 3px 6px; font-weight: 600 }
 .axis b::after { position: absolute; content: ""; top: 100%; left: 50%; border-left: 2px solid var(--now-color); height: 10px }
 .technician { border-top: 1px solid var(--line); font-size: 14px }
@@ -129,6 +185,7 @@ dd { font-weight: 600; justify-content: end; gap: 5px }
 .track .off { height: 100% }
 .track::after { position: absolute; content: ""; top: 0; bottom: 0; left: var(--now); border-left: 2px solid var(--now-color) }
 .track .drive { height: 22px; top: 29px; font-size: 0 }
+.track .overtime { height: 100%; background: #ffe3e8; border-left: 2px dashed var(--danger) }
 .bar {
   z-index: 1; top: 13px; height: 54px; flex-direction: column; align-items: start; justify-content: center;
   padding-inline: 9px; gap: 0; border-left: 4px solid var(--color); background: var(--tint);
@@ -137,6 +194,7 @@ dd { font-weight: 600; justify-content: end; gap: 5px }
 .bar strong { gap: 4px; color: var(--color) }
 .bar span { font-size: 12px; font-weight: 500; color: var(--ink) }
 .bar.active { background: var(--color); box-shadow: none }
+.bar.uncovered { box-shadow: none }
 .bar.active > * { color: white }
 .bar[aria-pressed=true] { box-shadow: 0 0 0 2px white, 0 0 0 4px var(--color) }
 .bar:focus-visible { outline-offset: 5px }
@@ -154,7 +212,10 @@ footer { padding-block: 15px 22px }
   .sample { width: 16px }
 }
 @media (max-width: 1160px) {
-  .row { grid-template-columns: 126px 105px minmax(0, 1fr) 116px; padding-inline: 16px }
+  .row { grid-template-columns: 126px 105px minmax(0, 1fr) 116px; padding-inline: 16px; min-width: calc(var(--track-width) + 379px) }
+  .toolbar { padding-inline: 16px; gap: 12px }
+  .settings { padding-left: 12px; gap: 8px }
+  #impact { padding-inline: 16px }
   .bar { align-items: center; padding-inline: 0 }
   .bar span { font-size: 11px }
   .heading { padding-inline: 16px }
@@ -163,7 +224,10 @@ footer { padding-block: 15px 22px }
 @media (max-width: 970px) {
   main { gap: 14px; margin-top: 16px; grid-template-columns: 1fr 320px }
   #detail { padding-inline: 16px }
-  .row { grid-template-columns: 1fr 1fr 1fr; gap: 14px; padding: 14px 18px }
+  .toolbar { flex-wrap: wrap }
+  .settings { order: 1; flex-basis: 100%; padding: 0; border: 0 }
+  #impact { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr) }
+  .row { grid-template-columns: 1fr 1fr 1fr; gap: 14px; padding: 14px 18px; min-width: calc(var(--track-width) + 36px) }
   .track { grid-area: 2 / 1 / 3 / -1; height: 74px }
   .headings { display: none }
   .track::after { top: 10px }
@@ -193,7 +257,16 @@ footer { padding-block: 15px 22px }
   .heading { padding-inline: 14px }
   .heading > span { font-size: 12px }
   h2 { font-size: 16px; gap: 6px }
-  .row { padding: 15px 12px; gap: 12px 4px }
+  .toolbar { padding: 12px 14px; gap: 10px 6px }
+  .toolbar h2 { flex-basis: 100% }
+  .toolbar button { padding-inline: 9px; gap: 5px }
+  .modes { gap: 6px }
+  .settings { flex-wrap: wrap }
+  .settings span { flex-basis: 100% }
+  .stepper input, .settings select { font-size: 16px }
+  #impact { grid-template-columns: 1fr; gap: 6px; padding: 0 14px 12px }
+  #impact > * { padding-block: 7px }
+  .row { padding: 15px 12px; gap: 12px 4px; min-width: 0 }
   .who { padding-left: 6px }
   .technician span { font-size: 12px }
   .shift { text-align: right }
@@ -203,11 +276,15 @@ footer { padding-block: 15px 22px }
   .technician strong { font-size: 13px }
   .schedule .heading { display: grid; gap: 6px }
   .track { background: none; box-shadow: none; height: auto; display: grid; gap: 6px }
-  .track > * { position: static; width: auto !important }
-  .track .drive { height: auto; font-size: 12px; background: none; padding-left: 16px; border-left: 2px dashed #a1a7be; margin-left: 12px }
-  .track::before, .track::after, .track .off, .legend span:last-child, .legend span:nth-child(2) { display: none }
+  .track > * { position: relative; left: auto !important; top: 0; width: auto !important }
+  .track .drive { top: 0; height: auto; font-size: 12px; background: none; padding-left: 16px; border-left: 2px dashed #a1a7be; margin-left: 12px }
+  .track::before, .track::after, .track .off, .track .overtime, .legend span:last-child, .legend span:nth-child(2) { display: none }
   .bar { padding: 0 12px; flex-direction: row; justify-content: space-between; height: 44px }
   .bar span { font-size: 13px }
   .legend { position: absolute; align-self: start; right: 7% }
   .controls button { width: 38px; height: 38px }
+}
+@media (max-width: 380px) {
+  .toolbar button svg:not(#paths) { display: none }
+  #key { gap: 8px; font-size: 12px }
 }

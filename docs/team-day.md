@@ -9,9 +9,21 @@ can see where the plan breaks before deciding what to move.
 ## Read the dispatch board
 
 Run `python -m planner.board` from the repository root with Python 3.10
-or later. The board shows the original assignments in `cases/team-day.json`.
-The planner checks the schedule and calculates the routes when building
-the page. The clock stays at 12:40. Selections change only the view.
+or later. The board opens the original assignments in `cases/team-day.json`.
+The planner checks the schedule and calculates each forecast when building
+the page. The clock stays at 12:40. Switching scenarios replaces the previous
+disruption. **Reset** or reload the page to restore the original day.
+
+| Choose | What to check |
+| --- | --- |
+| **Absence** | Technician 27's route disappears. The School and Mill need cover. Select the Mill to see the lock conflict. Switch to 38 to uncover just the Market visit at 13:20. Technician 14 is already working and cannot be taken off the job. |
+| **Overrun** | Start with five extra minutes at the Mill. Press **+** once to see the Clinic miss its locked start while service still fits the customer window. |
+| **30** extra minutes | Select each visit in the forecast to compare service times with the original plan. Check the return to the depot at 15:20, five minutes after shift end. No overtime is approved. |
+
+The overrun field accepts whole minutes from 1 to 664, covering every later
+finish from 12:56 through 23:59. An invalid entry leaves the last valid
+forecast visible with a warning. A time marked `+1d` falls on the next day.
+Scroll a long timeline horizontally to reach the later stops.
 
 - Select a technician number at a site or a visit on the schedule.
   The map highlights that route and the details show the customer
@@ -30,11 +42,14 @@ the page. The clock stays at 12:40. Selections change only the view.
   or **Space** to select. The previous and next buttons step through
   visits in technician and start order. On narrow screens, use **Show
   on map** or **Show in schedule** to return to the selected visit.
+- An exclamation mark flags uncovered work, a missed lock or service
+  past a customer window. Dashed visits show the original times of
+  uncovered work. An absent technician has no forecast drives or return.
 
 ## Forecast a disruption
 
-Run these commands from the same directory to compare the original day
-with a late finish or an absence.
+Run these commands from the same directory to check the original day,
+a 30-minute overrun and an absence against the command-line forecast.
 
 ```sh
 python -m planner.day cases/team-day.json
