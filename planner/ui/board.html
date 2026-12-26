@@ -61,7 +61,7 @@
           <button id="absence" aria-pressed="false"><svg aria-hidden="true"><use href="#away"/></svg>Absence</button>
           <button id="overrun" aria-pressed="false"><svg aria-hidden="true"><use href="#clock"/></svg>Overrun</button>
         </div>
-        <div id="baseline" class="settings">Original day · Choose a disruption to see its impact.</div>
+        <div id="baseline" class="settings">Original day · Choose a disruption.</div>
         <div id="absence-controls" class="settings" hidden>
           <label for="absent">Technician</label>
           <select id="absent"></select>
@@ -77,6 +77,7 @@
           <span id="finish"></span>
         </div>
         <button id="reset" aria-label="Reset to original day"><svg aria-hidden="true"><use href="#undo"/></svg>Reset</button>
+        <button id="start-guide" hidden>Start walkthrough<svg aria-hidden="true"><use href="#forward"/></svg></button>
       </div>
       <div id="error" role="alert"></div>
       <div id="impact" aria-label="Affected route" role="group" hidden></div>
@@ -108,6 +109,32 @@
       </section>
       <span class="sr" id="announcement" role="status"></span>
     </section>
+    <section class="panel" id="guide" aria-labelledby="guide-title" hidden>
+      <div class="guide-top">
+        <span id="guide-progress"></span>
+        <span>Preview only · No saves</span>
+        <button id="exit-guide">Exit walkthrough</button>
+      </div>
+      <div class="guide-body">
+        <div>
+          <h2 id="guide-title" tabindex="-1" aria-describedby="guide-progress guide-prompt"></h2>
+          <p id="guide-prompt"></p>
+          <div id="guide-choices" role="group" aria-labelledby="guide-title"></div>
+        </div>
+        <div id="guide-result" role="status" aria-atomic="true"></div>
+        <aside id="recorded" hidden>
+          <strong>Recorded AI comparison</strong>
+          On 12 simulated technician reports, simple rules gave 8 fully
+          correct answers. The local AI agent gave 2.
+          Confirm availability with the technician before changing a plan.
+        </aside>
+      </div>
+      <div class="guide-nav">
+        <button id="guide-back"><svg aria-hidden="true"><use href="#back"/></svg>Back</button>
+        <span>Schedules calculated locally. No AI runs here.</span>
+        <button id="guide-next"></button>
+      </div>
+    </section>
     <section class="panel map" aria-labelledby="map-title">
       <div class="heading">
         <h2 id="map-title"><svg aria-hidden="true"><use href="#route"/></svg><span id="map-label">Route map</span></h2>
@@ -132,6 +159,7 @@
         <button id="to-map">Show on map</button>
         <button id="to-schedule">Show in schedule</button>
       </div>
+      <button id="to-guide" hidden>Back to walkthrough</button>
     </section>
     <section class="panel schedule" aria-labelledby="schedule-title">
       <div class="heading">

@@ -24,10 +24,20 @@ class BoardTests(unittest.TestCase):
         page = board.render()
         cls.data = embedded(page)
         cls.hall = embedded(page, "hall-repair")
+        cls.recorded = " ".join(re.search(r'<aside id="recorded".*?</aside>', page, re.S)[0].split())
 
     def setUp(self):
         self.source = json.loads(SOURCE.read_text(encoding="utf-8"))
         self.day = parse_day(self.source)
+
+    def test_walkthrough_summary_matches_recorded_report_scores(self):
+        extract = SOURCE.parents[1] / "evaluation/results/pump-reports-v1.json"
+        slots = json.loads(extract.read_text(encoding="utf-8"))["slots"]
+        count = len({row["report"] for row in slots})
+        self.assertIn(f"On {count} simulated technician reports", self.recorded)
+        for method, label in [("rules", "simple rules"), ("agent", "local AI agent")]:
+            correct = sum(row["score"] for row in slots if row["method"] == method)
+            self.assertIn(f"{label} gave {correct}", self.recorded)
 
     def test_all_rows_and_stops_match_the_team_day_forecast(self):
         self.assertEqual(self.data["now"], self.day.now)

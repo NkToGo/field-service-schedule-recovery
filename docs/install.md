@@ -29,6 +29,9 @@ activated, the command is simply `field-service-board`. It opens a
 simulation on this computer at a temporary address on `127.0.0.1`.
 Add `--no-open` to print the address without opening the browser.
 
+Choose **Start walkthrough** to [try three cases](../README.md#try-the-walkthrough)
+without saving. To test a saved approval, start from the original day.
+
 1. Select **Hall repair → Absence → Option 1 → Approve option 1**.
 2. Press **Ctrl+C** in the terminal. Launch the board again and use
    the new address.

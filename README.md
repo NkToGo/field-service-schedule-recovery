@@ -4,8 +4,9 @@ A technician drops out at lunchtime. Who can still reach the customer,
 finish the job and get back before the shift ends?
 
 > [!TIP]
-> **[Open the dispatch board](#open-the-dispatch-board)** to compare ways
-> to cover a repair, or [try a one-minute dispatch decision](cases/task-1181/README.md).
+> **[Open the dispatch board](#open-the-dispatch-board)** and choose
+> **Start walkthrough** to try three dispatch decisions offline.
+> You can also [try a one-minute dispatch decision](cases/task-1181/README.md).
 
 ## Open the dispatch board
 
@@ -20,24 +21,31 @@ Use `python3` if that is the Python command on your system.
 python -m planner.board
 ```
 
-At **12:40** technician 14 is repairing a pump at the Mill. Choose
-**Overrun** to add five minutes. The 15-minute drive still gets them
-to the Clinic at its locked 13:15 start. Press **+** once, then select
-**Clinic** to see why the commitment fails.
-
-Switch to **Absence** to see why technician 27's locked visit blocks
-recovery. Select technician 38 to find out why only five of six visits fit.
-
-For a choice between two plans, select **Hall repair** at the top, then
-**Absence**. Preview **Option 1** and **Option 2** on the map and schedule.
-Both keep four visits. [Compare one fewer change with five minutes less driving](docs/recovery.md).
-**Show forecast** brings back the original assignments with the disruption.
-**Reset** restores the day.
-
 The command opens `dist/board.html` with two [offline simulations](docs/team-day.md#read-the-dispatch-board).
 This standalone page is for previews. It needs JavaScript but no server,
 packages or model.
 Use `python -m planner.board --no-open` to build it without launching it.
+
+### Try the walkthrough
+
+Choose **Start walkthrough** on the original day in either version.
+Try both choices in a case, then select **Next case**. The map, visit
+details and team schedule follow your selection.
+
+| Case | Decision |
+| --- | --- |
+| Clinic | Try finishing the Mill repair at 13:00 and 13:01. Can technician 14 still reach the locked appointment? |
+| Hall | [Compare two replacements](docs/recovery.md). Which one keeps the Pool visit on time? |
+| Market | Both visits need a motor technician. Which customer still needs a new appointment? |
+
+Choose **Summary** to open any case in the simulator for further review.
+**Done** or **Escape** returns to the day and visit you started with.
+The walkthrough saves nothing. Choose **Reset** after a disruption to
+see **Start walkthrough** again.
+
+The planner calculates schedules locally when it builds the board.
+The [AI comparison](docs/report-results.md) in the summary reports a
+separate recorded test. No AI model runs during the walkthrough.
 
 ### Save and reopen a simulated decision
 

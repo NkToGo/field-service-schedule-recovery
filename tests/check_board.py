@@ -236,6 +236,62 @@ try {
   change("#example", "team-day", "change");
   selected("V101");
   expect(get("#recovery").hidden && get("#impact").hidden && all(".pin").length === 6, "Reset example");
+  const choose = n => click("#guide-choices button:nth-child(" + n + ")");
+  function guided(step) {
+    contains("#guide-progress", step + " of 3");
+    expect(document.activeElement === get("#guide-title"), "Focus on walkthrough question");
+    expect(!get(".scenario").offsetWidth && get("#example").disabled, "Simulation still active");
+    expect(document.documentElement.scrollWidth <= innerWidth, "Walkthrough overflow");
+  }
+  click("#start-guide");
+  guided(1);
+  expect(get("#guide-next").disabled, "Need a choice");
+  choose(1);
+  selected("V102");
+  contains("#guide-result", "On time");
+  contains(".service", "13:15");
+  choose(2);
+  contains("#guide-result", "Blocked");
+  contains(".service", "13:16");
+  contains(".effect", "Lock missed by 1 min");
+  click("#guide-next");
+  guided(2);
+  selected("P1");
+  choose(1);
+  contains(".assigned", "Tech 33");
+  contains("#guide-result", "70 min driving");
+  choose(2);
+  contains(".assigned", "Tech 22");
+  contains("#guide-result", "65 min driving");
+  contains('.bar[data-visit="P3"]', "13:45");
+  click("#guide-next");
+  guided(3);
+  choose(2);
+  selected("V103");
+  contains("#guide-result", "V103 stays covered");
+  choose(1);
+  selected("V301");
+  contains(".badge", "Uncovered");
+  contains("#guide-result", "Missing motor skill");
+  click("#guide-back");
+  guided(2);
+  contains("#guide-choices [aria-pressed=true]", "Tech 22");
+  click("#guide-next");
+  selected("V301");
+  click("#guide-next");
+  contains("#recorded", "Recorded AI comparison");
+  contains(".guide-nav", "No AI runs here");
+  expect(all("#guide-choices button").length === 3, "Three cases to review");
+  choose(1);
+  selected("V102");
+  expect(get("#minutes").value === "6" && get("#guide").hidden, "Restore chosen overrun");
+  contains("#coverage", "Blocked");
+  click("#reset");
+  click('.pin[data-visit="V202"]');
+  click("#start-guide");
+  click("#exit-guide");
+  selected("V202");
+  expect(document.activeElement === get("#start-guide") && !get("#example").disabled, "Exit walkthrough");
   document.body.textContent = "Board passed";
 } catch (error) {
   document.body.textContent = String(error);
@@ -299,6 +355,20 @@ try {
   expect(get("#approve").hidden, "Cannot replace a saved plan");
   click(".saved");
   contains(".badge", "Approved");
+  click("#reset");
+  click("#start-guide");
+  click("#guide-choices button");
+  click("#guide-next");
+  click("#guide-choices button:nth-child(2)");
+  contains(".badge", "Proposed");
+  expect(!get("#approve").offsetWidth && !get('[data-impact="approved"]'), "Walkthrough must stay a preview");
+  click("#guide-next");
+  click("#guide-choices button");
+  click("#guide-next");
+  click("#guide-choices button:nth-child(2)");
+  contains("#decision-title", "Option 2 approved");
+  contains(".badge", "Approved");
+  expect(get("#guide").hidden && get("#approve").hidden, "Keep existing receipt");
   expect(document.documentElement.scrollWidth <= innerWidth, "Approval overflow");
   document.body.textContent = "Approval passed";
 } catch (error) {
@@ -319,6 +389,7 @@ try {
     expect(get(selector).innerText.includes(value), selector + " should show " + value);
   }
   contains(".mode", "Read-only");
+  expect(!get("#start-guide").offsetWidth && !get("#guide").offsetWidth, "Walkthrough in saved view");
   expect(!get(".scenario").offsetWidth && !get("#example").offsetWidth, "Simulation controls in archive");
   if (location.pathname === "/saved") {
     expect(document.querySelectorAll("a.record").length === 2, "Saved list");

@@ -389,7 +389,8 @@ function showComparison(route) {
 }
 
 function canApprove() {
-  return preview?.choice && !receipts.has(disruption) && $("minutes").getAttribute("aria-invalid") !== "true"
+  return $("guide").hidden && preview?.choice && !receipts.has(disruption)
+    && $("minutes").getAttribute("aria-invalid") !== "true"
     && !$("follow-up").querySelector("input:not(:checked)");
 }
 
@@ -484,6 +485,10 @@ $("approve").onclick = async () => {
   }
 };
 
+function forecastRows(route) {
+  return original.map(r => r.tech === route?.tech ? route : r);
+}
+
 function showPlan(option, preferred) {
   preview = option;
   const rank = option ? disruption.options.indexOf(option) + 1 : null;
@@ -509,7 +514,7 @@ function showPlan(option, preferred) {
   $("detail-title").textContent = option ? view : "Visit details";
   $("schedule-label").textContent = option ? view : disruption ? "Team forecast" : "Team schedule";
   const first = preferred ?? option?.changes[0]?.visit ?? disruption?.stops[0].id;
-  drawDay(option?.routes ?? original.map(r => r.tech === disruption?.tech ? disruption : r), first);
+  drawDay(option?.routes ?? forecastRows(disruption), first);
   showDecision(rank);
   if (disruption) $("announcement").textContent = option
     ? view + ". " + $("options").children[rank - 1].innerText
@@ -609,7 +614,10 @@ $("minutes").oninput = event => showOverrun(event.target.valueAsNumber);
 $("less").onclick = () => showOverrun(Math.max(1, minutes - 1));
 $("more").onclick = () => showOverrun(Math.min(overruns.length, minutes + 1));
 $("reset").onclick = () => {
-  if ($("reset").getAttribute("aria-disabled") === "false") reset();
+  if (disruption) {
+    reset();
+    $("absence").focus();
+  }
 };
 $("prev").onclick = () => select(current - 1);
 $("next").onclick = () => select(current + 1);

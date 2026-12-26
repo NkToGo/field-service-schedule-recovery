@@ -197,7 +197,8 @@ def render(session: Session | None = None, *, saved: str | None = None) -> str:
         html = html.replace("<!-- navigation -->", '<a id="library" href="/saved">Saved decisions</a>'
                             if saved is None else '<a id="library" href="/">Simulation</a>')
     html = html.replace("/* styles */", (UI / "board.css").read_text(encoding="utf-8"))
-    html = html.replace("/* script */", (UI / "board.js").read_text(encoding="utf-8"))
+    scripts = ["board.js"] if saved is not None else ["board.js", "walkthrough.js"]
+    html = html.replace("/* script */", "\n".join((UI / name).read_text(encoding="utf-8") for name in scripts))
     return html.replace("<!-- snapshot -->", payload)
 
 

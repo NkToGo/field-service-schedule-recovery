@@ -15,6 +15,13 @@ options when building the page. The clock stays at 12:40. Switching days
 or choosing **Reset** clears the disruption and any preview. Saved
 [local decisions](decisions.md#approve-on-the-board) remain on disk.
 
+Choose **Start walkthrough** for [three guided cases](../README.md#try-the-walkthrough)
+using the bundled examples. Use **Tab** to move between controls and
+**Enter** or **Space** to choose. **Back** keeps your last selection.
+Select a pin or visit to inspect it, then use **Back to walkthrough**
+in the details panel. **Escape** exits without saving. The walkthrough
+needs both examples and their matching visits and recovery options.
+
 | Choose | What to check |
 | --- | --- |
 | **Absence** | Technician 27's route disappears. The School and Mill need cover. Select the Mill to see the lock conflict. Switch to 38 to uncover just the Market visit at 13:20. Technician 14 is already working and cannot be taken off the job. |
