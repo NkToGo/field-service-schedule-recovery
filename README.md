@@ -31,9 +31,24 @@ Both keep four visits. [Compare one fewer change with five minutes less driving]
 **Reset** restores the day.
 
 The command opens `dist/board.html` with two [offline simulations](docs/team-day.md#read-the-dispatch-board).
-Nothing is booked or approved.
-The page needs JavaScript but no server, packages or model.
+This standalone page is for previews. It needs JavaScript but no server,
+packages or model.
 Use `python -m planner.board --no-open` to build it without launching it.
+
+### Save a simulated decision
+
+To enable approval on this computer, run the board in local mode.
+
+```sh
+python -m planner.board --local
+```
+
+Choose **Hall repair → Absence → Option 1**, then **Approve option 1**.
+The board rechecks the plan, saves it under `local/board/` and marks
+the approved changes on the map and schedule. No one is dispatched
+or contacted. Keep the terminal open while using the board. Press
+**Ctrl+C** there to stop it.
+[Review a saved choice or keep a visit open for rescheduling](docs/decisions.md#approve-on-the-board).
 
 ## Open the interactive timeline
 
@@ -168,7 +183,8 @@ python scripts/verify_case.py --depart 12:42
 python -m unittest discover -s tests -v
 ```
 
-CI also exercises both offline pages in Chrome. To repeat those checks,
+CI also exercises both standalone pages and local approval in Chrome.
+The approval checks use temporary decision files. To repeat those checks,
 run the following commands. Replace `google-chrome` with the path to a
 Chrome executable that supports `--dump-dom` if needed.
 

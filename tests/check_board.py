@@ -1,6 +1,16 @@
 """Exercise forecasts and recovery previews at desktop and phone widths."""
 
-from check_page import check_page
+import shutil
+import sys
+import tempfile
+import threading
+from pathlib import Path
+
+from check_page import check_page, check_url
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from planner import board
+from planner.day.decision import reopen
 
 CHECK = """
 <script>
@@ -184,6 +194,8 @@ try {
   click(".option");
   selected("P1");
   contains("#map-label", "Option 1 map");
+  contains("#decision", "Preview only");
+  expect(get("#approve").hidden, "Standalone previews cannot save");
   contains(".effect", "Original · Tech 11 at 13:00");
   contains(".effect", "Proposed · Tech 33 at 13:10");
   contains(".technician.absent", "No visits");
@@ -230,5 +242,93 @@ try {
 """
 
 
+APPROVAL = """
+<script type="module">
+try {
+  const get = selector => document.querySelector(selector);
+  const click = selector => get(selector).click();
+  function expect(condition, message) {
+    if (!condition) throw Error(message);
+  }
+  function contains(selector, value) {
+    expect(get(selector).innerText.includes(value), selector + " should show " + value);
+  }
+  function choose(selector, value) {
+    get(selector).value = value;
+    get(selector).dispatchEvent(new Event("change"));
+  }
+  click("#absence");
+  expect(get("#approve").hidden, "Cannot approve a blocked day");
+  choose("#absent", "38");
+  click(".option");
+  expect(get("#approve").disabled, "Must acknowledge uncovered work");
+  click("#follow-up input");
+  click("#forecast");
+  click(".option");
+  expect(get("#approve").disabled, "Old acknowledgment");
+  click("#follow-up input");
+  await get("#approve").onclick();
+  contains("#decision-title", "Partial approval");
+  contains("#decision", "V301 still needs cover");
+  contains(".badge", "Uncovered");
+  contains("#summary", "1 uncovered");
+
+  choose("#example", "hall-repair");
+  click("#absence");
+  expect(get("#approve").hidden, "Forecast must not submit");
+  click(".option:nth-child(2)");
+  contains(".badge", "Proposed");
+  const saving = get("#approve").onclick();
+  expect(get("#approve").disabled && get("#options").inert, "Choice changed while saving");
+  await saving;
+  contains("#decision-title", "Option 2 approved");
+  contains("#decision-note", "hall-repair-absent-11.json");
+  expect(document.activeElement === get("#decision"), "Receipt focus");
+  contains("#schedule-label", "Approved plan");
+  contains(".effect", "Approved · Tech 22 at 13:00");
+  click('.pin[data-visit="P3"][data-impact="approved"]');
+  contains(".effect", "Approved · Tech 22 at 13:45");
+  expect(document.querySelectorAll('.bar[data-impact="approved"]').length === 2, "Two approved visits");
+  click("#forecast");
+  contains(".badge", "Uncovered");
+  click(".option");
+  contains(".badge", "Proposed");
+  expect(get("#approve").hidden, "Cannot replace a saved plan");
+  click(".saved");
+  contains(".badge", "Approved");
+  expect(document.documentElement.scrollWidth <= innerWidth, "Approval overflow");
+  document.body.textContent = "Approval passed";
+} catch (error) {
+  document.body.textContent = String(error);
+}
+</script>
+"""
+
+
+def check_approval(browser, sizes):
+    def render(session):
+        return board.render(session).replace("</body>", APPROVAL + "</body>")
+
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        (root / "cases").mkdir()
+        for name in ("team-day.json", "hall-repair.json"):
+            shutil.copyfile(board.ROOT / "cases" / name, root / "cases" / name)
+        with board.BoardServer(root, render) as server:
+            worker = threading.Thread(target=server.serve_forever)
+            worker.start()
+            try:
+                for size in sizes:
+                    check_url(browser, server.origin + "/", "approval", size)
+                    hall = reopen(root / "local/board/hall-repair-absent-11.json")
+                    gap = reopen(root / "local/board/team-day-absent-38.json")
+                    if [c.visit for c in hall.review.changes] != ["P1", "P3"] or gap.review.uncovered != ("V301",):
+                        raise SystemExit("Saved decisions disagree with the previews.")
+            finally:
+                server.shutdown()
+                worker.join()
+
+
 if __name__ == "__main__":
-    check_page("board", CHECK, sizes=("1280,920", "390,844"))
+    sizes = ("1280,920", "390,844")
+    check_approval(check_page("board", CHECK, sizes=sizes), sizes)

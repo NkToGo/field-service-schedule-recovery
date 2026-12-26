@@ -4,10 +4,11 @@ import argparse
 import json
 import webbrowser
 from dataclasses import asdict, replace
+from functools import partial
 from pathlib import Path
 
 from . import clock
-from .__main__ import _unique_fields
+from .board_session import BoardServer, Session, read_example
 from .day import Day, ProjectedVisit, Route, Visit, forecast, parse_day
 from .day.recovery import Option, recover
 
@@ -101,39 +102,44 @@ def _preview(day: Day, routes: tuple[Route, ...], option: Option) -> dict:
     }
 
 
-def _scenario(day: Day, index: int, **event) -> dict:
+def _scenario(day: Day, index: int, offer, **event) -> dict:
     routes = forecast(day, **event)
     result = recover(day, **event)
     row = _row(day, routes[index])
     row["conflicts"] = [asdict(issue) for issue in result.conflicts]
-    row["options"] = [_preview(day, routes, option) for option in result.options]
+    row["options"] = []
+    for option in result.options:
+        view = _preview(day, routes, option)
+        if offer:
+            view["choice"] = offer(option, event)
+        row["options"].append(view)
     return row
 
 
-def _scenarios(day: Day) -> dict:
+def _scenarios(day: Day, offer=None) -> dict:
     """Each example has one active repair and two technicians eligible for absence."""
     data = snapshot(day)
     active, = (v for v in day.visits if v.start < day.now)
     data["absences"] = [
-        _scenario(day, i, absent=tech.id)
+        _scenario(day, i, offer, absent=tech.id)
         for i, tech in enumerate(day.technicians) if tech.id != active.technician
     ]
     index = next(i for i, t in enumerate(day.technicians) if t.id == active.technician)
     data["overruns"] = [
-        _scenario(day, index, overrun=(active.id, clock(finish)))
+        _scenario(day, index, offer, overrun=(active.id, clock(finish)))
         for finish in range(active.finish + 1, 24 * 60)
     ]
     return data
 
 
-def render() -> str:
+def render(session: Session | None = None) -> str:
     examples = {}
     for name in ("team-day", "hall-repair"):
-        source = (ROOT / "cases" / f"{name}.json").read_text(encoding="utf-8")
-        day = parse_day(json.loads(source, object_pairs_hook=_unique_fields))
-        examples[name] = _scenarios(day)
+        day = parse_day(read_example(session.root if session else ROOT, name))
+        examples[name] = _scenarios(day, partial(session.offer, name, day) if session else None)
     payload = json.dumps(examples, separators=(",", ":")).replace("<", r"\u003c")
     html = (UI / "board.html").read_text(encoding="utf-8")
+    html = html.replace("<!-- mode -->", "Local simulation" if session else "Offline simulation")
     html = html.replace("/* styles */", (UI / "board.css").read_text(encoding="utf-8"))
     html = html.replace("/* script */", (UI / "board.js").read_text(encoding="utf-8"))
     return html.replace("<!-- snapshot -->", payload)
@@ -141,10 +147,21 @@ def render() -> str:
 
 def main():
     parser = argparse.ArgumentParser(prog="python -m planner.board", description=__doc__)
-    parser.add_argument("--no-open", action="store_true", help="build without opening a browser")
+    parser.add_argument("--local", action="store_true", help="enable simulated approval on this computer")
+    parser.add_argument("--no-open", action="store_true", help="do not launch a browser")
     args = parser.parse_args()
     path = ROOT / "dist/board.html"
     try:
+        if args.local:
+            with BoardServer(ROOT, render) as server:
+                print(f"Open {server.origin}/  |  Local simulation. Press Ctrl+C to stop.", flush=True)
+                if not args.no_open:
+                    webbrowser.open(server.origin + "/")
+                try:
+                    server.serve_forever()
+                except KeyboardInterrupt:
+                    pass
+            return
         page = render()
         path.parent.mkdir(exist_ok=True)
         path.write_text(page, encoding="utf-8")

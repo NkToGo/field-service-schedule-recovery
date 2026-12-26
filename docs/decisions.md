@@ -7,8 +7,50 @@ schedule, including the visits that stayed put.
 
 Run these examples from the repository root with Python 3.10 or later.
 The commands create files under `local/`, which Git ignores. Use fresh
-filenames when repeating a simulation. No command sends messages,
-dispatches technicians or changes payroll.
+filenames for independent command-line simulations. No command sends
+messages, dispatches technicians or changes payroll.
+
+## Approve on the board
+
+```sh
+python -m planner.board --local
+```
+
+The local board opens a temporary address on `127.0.0.1` in your
+browser. Keep the terminal open. Add `--no-open` to print the address
+without launching a browser. The standalone `dist/board.html` supports
+previews only.
+
+1. Select **Hall repair**, **Absence** and **Option 1**. Confirm that
+   the Hall moves to technician 33 at 13:10 and the Gate stays at 14:00.
+2. Choose **Approve option 1**. The board checks that the original day
+   still matches the preview, then independently checks the exact
+   assignments again. If the day has changed, restart the board and
+   review it again.
+3. Check the confirmation for the file and approval time. A check mark
+   identifies each changed visit on the map and schedule. Select the
+   Hall to compare its original and approved details. **Show forecast**
+   and **Reset** leave the saved file intact.
+
+For a partial plan, choose **Team day → Absence → Tech 38 → Option 1**.
+Check **Keep Market V301 open for rescheduling** to acknowledge the gap.
+Only the five covered visits are approved. V301 stays uncovered. A
+blocked day has no approval action. The board grants no overtime.
+
+Press **Ctrl+C** in the terminal to stop the board. To inspect the saved
+Hall decision after closing or reloading the page, run the following command.
+
+```sh
+python -m planner.day local/board/hall-repair-absent-11.json --reopen
+```
+
+Each example has one decision file per absent technician or new repair
+finish time. For example, a 13:00 finish at the Mill uses
+`local/board/team-day-overrun-1300.json`. All options for that disruption
+share the file. The page starts with the original day after a reload.
+If you lost the confirmation, review and approve the same choice again
+to retrieve the original decision. A different choice reports a conflict
+and leaves the file unchanged.
 
 ## Review the exact assignments
 

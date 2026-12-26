@@ -12,8 +12,9 @@ time. Select the Pool in **Option 2** to see which other customer would
 need a new start. **Show forecast** leaves the preview.
 
 The board shows up to three independently checked options for regular
-shifts. **How options rank** explains the order. The board never saves
-or approves a change.
+shifts. **How options rank** explains the order. Previewing a plan
+leaves the schedule unchanged. To save a simulated decision, use
+[local approval](decisions.md#approve-on-the-board).
 
 To compare the same options in a terminal, run this from the repository
 root with Python 3.10 or later.

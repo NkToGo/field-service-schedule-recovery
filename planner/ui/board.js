@@ -4,6 +4,9 @@ const $ = id => document.getElementById(id);
 const examples = JSON.parse($("data").textContent);
 let now, depot, original, absences, overruns, start;
 let disruption, preview;
+const receipts = new Map();
+const approved = () => preview && receipts.get(disruption)?.option === preview;
+const changeLabel = () => approved() ? "Approved" : "Proposed";
 const clock = t => String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0")
   + (t >= 1440 ? " +1d" : "");
 const range = (start, end) => clock(start % 1440) + "–" + clock(end);
@@ -17,7 +20,7 @@ const assignment = a => `Tech ${a.technician} at ${clock(a.start)}`;
 
 function consequence(stop) {
   const change = changeFor(stop);
-  if (change) return `Proposed · ${assignment(change.proposed)}`;
+  if (change) return `${changeLabel()} · ${assignment(change.proposed)}`;
   const issues = [];
   if (stop.start === null) {
     issues.push("Uncovered");
@@ -34,7 +37,7 @@ function consequence(stop) {
 }
 
 function severity(stop) {
-  if (changeFor(stop)) return "proposed";
+  if (changeFor(stop)) return approved() ? "approved" : "proposed";
   if (stop.start === null || stop.missed_lock || stop.past_window) return "conflict";
   return stop.finish > stop.planned[1] ? "changed" : "";
 }
@@ -245,7 +248,9 @@ function select(index) {
   add(head, "span", "code", stop.id);
   const uncovered = stop.start === null;
   const change = changeFor(stop);
-  const badge = add(head, "span", "badge", uncovered ? "Uncovered" : stop.active ? "In progress" : change ? "Proposed" : "Upcoming");
+  const status = uncovered ? "Uncovered" : stop.active ? "In progress" : change ? changeLabel() : "Upcoming";
+  const badge = add(head, "span", "badge", status);
+  if (change && approved()) badge.classList.add("approved");
   if (stop.active) badge.classList.add("live");
   if (uncovered) badge.classList.add("warning");
   const service = add(detail, "div", "service");
@@ -270,7 +275,8 @@ function select(index) {
   if (stop.locked) icon(lock, "lock");
   lock.append(stop.missed_lock ? "Lock conflict" : stop.locked ? "Locked" : "Flexible");
   if (stop.missed_lock) lock.className = "warning";
-  fact(uncovered ? "Original technician" : change ? "Proposed technician" : "Assigned to", "Tech " + route.tech).className = "assigned";
+  const field = uncovered ? "Original technician" : change ? changeLabel() + " technician" : "Assigned to";
+  fact(field, "Tech " + route.tech).className = "assigned";
   if (uncovered) {
     fact("Service needed", (stop.planned[1] - stop.planned[0]) + " min");
     const message = stop.locked ? "The locked assignment cannot be kept." : "This visit needs cover.";
@@ -381,21 +387,126 @@ function showComparison(route) {
   }
 }
 
+function canApprove() {
+  return preview?.choice && !receipts.has(disruption) && $("minutes").getAttribute("aria-invalid") !== "true"
+    && !$("follow-up").querySelector("input:not(:checked)");
+}
+
+function showDecision(rank) {
+  const receipt = receipts.get(disruption);
+  const panel = $("decision"), title = $("decision-title"), note = $("decision-note");
+  $("save-error").textContent = "";
+  $("follow-up").replaceChildren();
+  $("approve").hidden = true;
+  panel.hidden = !preview && !receipt;
+  panel.classList.toggle("approved", !!receipt);
+  if (receipt) {
+    const savedRank = disruption.options.indexOf(receipt.option) + 1;
+    const gaps = receipt.option.gaps.map(g => g.visit);
+    title.textContent = gaps.length
+      ? `Partial approval · Option ${savedRank} · ${gaps.join(", ")} still needs cover`
+      : `Option ${savedRank} approved`;
+    const action = receipt.reused ? "Reused local decision" : "Saved locally";
+    note.textContent = `${action} · ${receipt.approved_at.replace("T", " ").replace("Z", " UTC")} · ${receipt.path}`;
+    if (!approved()) add(note, "div", "", `Viewing ${preview ? "another preview" : "the forecast"}. Select Option ${savedRank} to see the saved plan.`);
+  } else if (preview && !preview.choice) {
+    title.textContent = "Preview only";
+    note.textContent = "To approve and save a simulation on this computer, run ";
+    add(note, "code", "", "python -m planner.board --local");
+  } else if (preview) {
+    title.textContent = preview.gaps.length ? "Approve covered visits only" : "Save this simulated plan";
+    note.textContent = "Recheck the selected schedule and save it locally. A saved decision cannot be replaced.";
+    for (const gap of preview.gaps) {
+      const site = visits.find(v => v.stop.id === gap.visit).stop.site;
+      const label = add($("follow-up"), "label", "");
+      const box = add(label, "input", "");
+      box.type = "checkbox";
+      box.value = gap.visit;
+      label.append(`Keep ${site} ${gap.visit} open for rescheduling.`);
+      box.onchange = () => { $("approve").disabled = !canApprove(); };
+    }
+    $("approve").hidden = false;
+    $("approve").textContent = "Approve option " + rank;
+    $("approve").disabled = !canApprove();
+  }
+}
+
+$("approve").onclick = async () => {
+  if (!canApprove() || $("approve").disabled) return;
+  const option = preview, route = disruption;
+  const reschedule = [...$("follow-up").querySelectorAll("input:checked")].map(box => box.value);
+  const controls = document.querySelectorAll("#example, .toolbar, #options, #forecast, #follow-up");
+  for (const control of controls) control.inert = true;
+  $("approve").disabled = true;
+  $("approve").textContent = "Checking and saving…";
+  $("save-error").textContent = "";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  let failure, conflict = false;
+  try {
+    const response = await fetch("/approve", {
+      method: "POST", headers: {"Content-Type": "application/json"}, signal: controller.signal,
+      body: JSON.stringify({choice: option.choice, reschedule}),
+    });
+    const result = await response.json();
+    if (!response.ok && result.error) {
+      failure = result.error;
+      conflict = response.status === 409;
+    } else {
+      if (!response.ok || result.choice !== option.choice || !result.path || !result.approved_at) {
+        throw Error("Unconfirmed decision");
+      }
+      receipts.set(route, {...result, option});
+    }
+  } catch {
+    failure = "Save unconfirmed. Check that the local board is running and retry the same option.";
+  } finally {
+    clearTimeout(timeout);
+    for (const control of controls) control.inert = false;
+  }
+  if (preview !== option || disruption !== route) return;
+  if (approved()) {
+    showPlan(option, visits[current].stop.id);
+    $("decision").focus({preventScroll: true});
+    $("decision").scrollIntoView({block: "nearest"});
+    return;
+  }
+  $("save-error").textContent = failure;
+  if (conflict) {
+    $("decision").hidden = true;
+    $("save-error").focus({preventScroll: true});
+    $("save-error").scrollIntoView({block: "nearest"});
+  } else {
+    $("approve").disabled = !canApprove();
+    $("approve").textContent = "Retry option " + (route.options.indexOf(option) + 1);
+    $("approve").focus();
+  }
+};
+
 function showPlan(option, preferred) {
   preview = option;
   const rank = option ? disruption.options.indexOf(option) + 1 : null;
-  const name = option ? "Option " + rank : "Forecast";
+  const name = "Option " + rank;
+  let view = name + " preview";
+  let map = option ? name + " map" : "Route map";
+  if (approved()) {
+    view = option.gaps.length ? "Partial approval" : "Approved plan";
+    map = option.gaps.length ? "Partial plan" : "Approved map";
+  }
   $("scenario-title").textContent = option ? "Scenario" : "Forecast";
   $("impact").hidden = !disruption || !!option;
   $("forecast").hidden = !option;
   for (const [i, button] of [...$("options").children].entries()) {
     const active = rank === i + 1;
     button.setAttribute("aria-pressed", active);
-    button.querySelector("strong span").textContent = active ? "Previewing" : "Preview";
+    const saved = receipts.get(disruption)?.option === disruption.options[i];
+    const savedLabel = disruption.options[i].gaps.length ? "Partial" : "Approved";
+    button.classList.toggle("saved", saved);
+    button.querySelector("strong span").textContent = saved ? savedLabel : active ? "Previewing" : "Preview";
   }
-  $("map-label").textContent = option ? name + " map" : "Route map";
-  $("detail-title").textContent = option ? name + " preview" : "Visit details";
-  $("schedule-label").textContent = option ? name + " preview" : disruption ? "Team forecast" : "Team schedule";
+  $("map-label").textContent = map;
+  $("detail-title").textContent = option ? view : "Visit details";
+  $("schedule-label").textContent = option ? view : disruption ? "Team forecast" : "Team schedule";
   routes = option?.routes ?? original.map(r => r.tech === disruption?.tech ? disruption : r);
   visits = routes.flatMap(r => r.stops.map(stop => ({route: r, stop})));
   const gaps = visits.filter(v => v.stop.start === null).length;
@@ -409,8 +520,9 @@ function showPlan(option, preferred) {
   const first = preferred ?? option?.changes[0]?.visit ?? disruption?.stops[0].id;
   select(Math.max(0, visits.findIndex(v => v.stop.id === first)));
   drawPaths();
+  showDecision(rank);
   if (disruption) $("announcement").textContent = option
-    ? name + " preview. " + $("options").children[rank - 1].innerText
+    ? view + ". " + $("options").children[rank - 1].innerText
     : $("impact").innerText + ". " + $("coverage").innerText + ". " + $("findings").innerText;
 }
 
@@ -441,6 +553,7 @@ function showOverrun(extra) {
   const input = $("minutes");
   if (!Number.isInteger(extra) || extra < 1 || extra > overruns.length) {
     input.setAttribute("aria-invalid", "true");
+    $("approve").disabled = true;
     $("error").textContent = `Enter 1–${overruns.length} whole minutes. Still showing a ${minutes}-minute overrun.`;
     return;
   }

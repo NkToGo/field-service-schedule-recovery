@@ -12,7 +12,8 @@ Run `python -m planner.board` from the repository root with Python 3.10
 or later. The board opens **Team day** with the original assignments in
 `cases/team-day.json`. The planner calculates forecasts and checks recovery
 options when building the page. The clock stays at 12:40. Switching days
-or choosing **Reset** clears the disruption and any preview.
+or choosing **Reset** clears the disruption and any preview. Saved
+[local decisions](decisions.md#approve-on-the-board) remain on disk.
 
 | Choose | What to check |
 | --- | --- |
@@ -50,6 +51,8 @@ Scroll a long timeline horizontally to reach the later stops.
 - In a preview, an arrow marks a proposed change. Select that visit to
   compare its original and proposed technician and start. **Show forecast**
   returns to the same disruption with the original assignments.
+- In local mode, a check mark identifies an approved change. A partial
+  approval leaves uncovered work visible for follow-up.
 
 ## Forecast a disruption
 

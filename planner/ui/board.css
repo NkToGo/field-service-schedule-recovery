@@ -115,10 +115,28 @@ h2 svg:not(#paths) { width: 21px; height: 21px; color: var(--brand); stroke-widt
 .move { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; font-size: 13px }
 .move b { font-weight: 650 }
 .effect.proposed { color: #4936b5; background: #f1effe }
-.bar[data-impact=proposed]::after, .pin[data-impact=proposed]::after {
+:is(.bar, .pin):is([data-impact=proposed], [data-impact=approved])::after {
   content: "↗"; position: absolute; top: -8px; right: -4px; width: 18px; border-radius: 50%;
   font: bold 13px/18px system-ui; color: white; background: #242850; text-align: center; box-shadow: 0 0 0 2px white;
 }
+.bar[data-impact=approved]::after, .pin[data-impact=approved]::after { content: "✓"; background: #076949 }
+.option.saved strong span { color: #076949 }
+.option.saved[aria-pressed=true] { border-color: #07875d; box-shadow: inset 0 0 0 1px #07875d; background: #f1fbf7 }
+.approved, .badge.approved { color: #076949; background: #e0f6ee }
+#decision {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 12px;
+  padding: 12px 14px; border-radius: 10px; font-size: 13px; overflow-wrap: anywhere;
+}
+#decision:not(.approved) { background: #f4f4fb }
+#decision:focus-visible { outline: 2px solid currentColor }
+#decision > div { flex: 1 1 360px }
+#decision strong { font-size: 14px; margin-bottom: 2px }
+#decision:not(.approved) #decision-note { color: var(--muted) }
+#follow-up label { display: flex; gap: 8px; align-items: center; min-height: 36px; cursor: pointer; font-weight: 600 }
+#follow-up input { margin: 0; width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--brand) }
+#approve { background: var(--brand); color: white; padding: 10px 18px; font-size: 14px; justify-content: center }
+#approve:disabled { background: #e6e7ef; color: var(--muted); cursor: default; filter: none }
+#save-error:not(:empty) { color: var(--danger); margin-top: 10px; overflow-wrap: anywhere }
 
 /* The site labels and route curves share the same coordinate system. */
 .map { display: flex; flex-direction: column; container-type: inline-size }
@@ -319,6 +337,7 @@ footer { padding-block: 15px 22px }
   #recovery { padding: 12px 14px }
   .comparison { gap: 8px }
   #forecast { margin-left: 0 }
+  #approve { width: 100%; min-height: 44px }
   .row { padding: 15px 12px; gap: 12px 4px; min-width: 0 }
   .who { padding-left: 6px }
   .technician span { font-size: 12px }
