@@ -9,7 +9,11 @@ finish the job and get back before the shift ends?
 
 ## Open the dispatch board
 
-From the repository root, run this command with Python 3.10 or later.
+[Install the local application](docs/install.md) to run `field-service-board`
+from any directory, approve simulated changes and reopen them after a restart.
+The installed app includes the examples and runs offline.
+
+For a quick preview from the repository root, use Python 3.10 or later.
 Use `python3` if that is the Python command on your system.
 
 ```sh
@@ -37,17 +41,18 @@ Use `python -m planner.board --no-open` to build it without launching it.
 
 ### Save and reopen a simulated decision
 
-To enable approval on this computer, run the board in local mode.
+Run `field-service-board` after installation or start local mode from
+the repository root with this command.
 
 ```sh
 python -m planner.board --local
 ```
 
 Choose **Hall repair → Absence → Option 1**, then **Approve option 1**.
-The board rechecks the plan, saves it under `local/board/` and marks
-the approved changes on the map and schedule. No one is dispatched
-or contacted. Keep the terminal open while using the board. Press
-**Ctrl+C** there to stop it.
+The board rechecks the plan and marks approved changes on the map and
+schedule. The terminal prints the [decision folder](docs/install.md#where-files-go).
+No one is dispatched or contacted. Keep the terminal open while using
+the board. Press **Ctrl+C** there to stop it.
 
 Run the same command again. Select **Saved decisions**, open **Hall repair**
 and switch between **Original day** and **Approved plan**. The map and
@@ -188,8 +193,10 @@ python -m unittest discover -s tests -v
 ```
 
 CI also exercises both standalone pages, local approval and reopening in Chrome.
-The approval checks use temporary decision files. To repeat those checks,
-run the following commands. Replace `google-chrome` with the path to a
+It installs the application in a fresh environment, compares both previews
+and reopens a saved approval after a restart outside the repository.
+The approval checks use temporary decision files. To repeat the Chrome
+checks, run the following commands. Replace `google-chrome` with the path to a
 Chrome executable that supports `--dump-dom` if needed.
 
 ```sh
@@ -198,6 +205,11 @@ python tests/check_board.py google-chrome
 python -m planner.timeline --no-open
 python tests/check_timeline.py google-chrome
 ```
+
+After building both pages, use the [installed environment](docs/install.md)
+to run `python -I tests/check_install.py -v`. The process restart check
+uses a Linux terminal interrupt. On Windows, follow the
+[restart instructions](docs/install.md#launch-and-restart) to check that step.
 
 The [roadmap](docs/roadmap.md) covers the dispatch board, multi-visit
 scheduling and optional local AI assistant.

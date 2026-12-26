@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "field-service-schedule-recovery"
+version = "0.1.0"
+description = "Compare and approve simulated field service schedules on a local dispatch board"
+requires-python = ">=3.10"
+
+[project.scripts]
+field-service-board = "planner.board:launch"
+
+[tool.setuptools]
+packages = ["planner", "planner.day", "planner.cases"]
+package-dir = {"planner.cases" = "cases"}
+include-package-data = false
+
+[tool.setuptools.package-data]
+planner = ["ui/board.html", "ui/board.css", "ui/board.js",
+           "ui/timeline.html", "ui/timeline.css", "ui/timeline.js"]
+"planner.cases" = ["team-day.json", "hall-repair.json", "pump-repair.json",
+                   "late-repairs.json", "move-market.json", "market-uncovered.json",
+                   "task-1181/evidence.json", "task-1181/README.md"]

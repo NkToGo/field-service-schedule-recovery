@@ -38,6 +38,7 @@ class TimelineTests(unittest.TestCase):
                         self.assertEqual(row["trip"][field], getattr(trip, field))
 
     def test_reference_includes_rejected_trips_at_their_actual_times(self):
+        self.assertEqual(timeline.EVIDENCE_SHA256, verify_case.EVIDENCE_SHA256)
         case = verify_case.load_evidence()
         for frame in self.reference["frames"]:
             for visit in verify_case.compare(case, clock(frame["time"])):

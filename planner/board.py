@@ -13,9 +13,7 @@ from .day import Day, ProjectedVisit, Route, Visit, forecast, parse_day
 from .day.check import Check
 from .day.recovery import Option, Stop, recover
 from .inputs import _time
-
-ROOT = Path(__file__).resolve().parents[1]
-UI = Path(__file__).with_name("ui")
+from .paths import ROOT, UI, data_root
 
 
 def _row(day: Day, route: Route) -> dict:
@@ -203,16 +201,28 @@ def render(session: Session | None = None, *, saved: str | None = None) -> str:
     return html.replace("<!-- snapshot -->", payload)
 
 
-def main():
-    parser = argparse.ArgumentParser(prog="python -m planner.board", description=__doc__)
-    parser.add_argument("--local", action="store_true", help="approve and reopen simulations on this computer")
+def launch():
+    """Open the installed board with local approval enabled."""
+    main(local=True)
+
+
+def main(*, local=False):
+    parser = argparse.ArgumentParser(prog="field-service-board" if local else "python -m planner.board",
+                                     description=launch.__doc__ if local else __doc__)
+    if not local:
+        parser.add_argument("--local", action="store_true", help="approve and reopen simulations on this computer")
+    parser.set_defaults(local=local)
+    parser.add_argument("--data-dir", type=Path, help="folder containing local/board and dist")
     parser.add_argument("--no-open", action="store_true", help="do not launch a browser")
     args = parser.parse_args()
-    path = ROOT / "dist/board.html"
     try:
+        data_dir = (args.data_dir or data_root(ROOT)).expanduser().resolve()
+        if data_dir.exists() and not data_dir.is_dir():
+            parser.error(f"Expected a data directory at {data_dir}")
         if args.local:
-            with BoardServer(ROOT, render) as server:
+            with BoardServer(ROOT, render, data_dir=data_dir) as server:
                 print(f"Open {server.origin}/  |  Local simulation. Press Ctrl+C to stop.", flush=True)
+                print(f"Decisions in {data_dir / 'local/board'}", flush=True)
                 if not args.no_open:
                     webbrowser.open(server.origin + "/")
                 try:
@@ -221,7 +231,8 @@ def main():
                     pass
             return
         page = render()
-        path.parent.mkdir(exist_ok=True)
+        path = data_dir / "dist/board.html"
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(page, encoding="utf-8")
     except (ValueError, OSError) as exc:
         parser.error(str(exc))

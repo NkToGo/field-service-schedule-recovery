@@ -25,3 +25,10 @@ jobs:
         run: |
           python3 -m planner.board --no-open
           python3 tests/check_board.py google-chrome
+      - name: Install and restart the board outside the checkout
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dispatch"
+          python="$RUNNER_TEMP/dispatch/bin/python"
+          "$python" -m pip install --no-deps .
+          cd "$RUNNER_TEMP"
+          "$python" -I "$GITHUB_WORKSPACE/tests/check_install.py"

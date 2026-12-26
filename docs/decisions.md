@@ -5,12 +5,15 @@ Technician 33 can take the job at 13:10 and keep the locked 14:00
 appointment. Save that choice so the next dispatcher can see the full
 schedule, including the visits that stayed put.
 
-Run these examples from the repository root with Python 3.10 or later.
-The commands create files under `local/`, which Git ignores. Use fresh
+Run the source commands below from the repository root with Python 3.10
+or later. They create files under `local/`, which Git ignores. Use fresh
 filenames for independent command-line simulations. No command sends
 messages, dispatches technicians or changes payroll.
 
 ## Approve on the board
+
+Start the [installed board](install.md) with `field-service-board` or
+run this command from the checkout.
 
 ```sh
 python -m planner.board --local
@@ -39,8 +42,8 @@ blocked day has no approval action. The board grants no overtime.
 
 ## Reopen on the board
 
-Press **Ctrl+C** in the terminal to stop the board. Start it again with
-`python -m planner.board --local` and select **Saved decisions**.
+Press **Ctrl+C** in the terminal to stop the board. Start it again
+with the same command and select **Saved decisions**.
 The list shows the latest approvals first. Each row identifies the
 disruption, approval time in UTC and how many visits were covered.
 
@@ -57,10 +60,11 @@ even if the example has changed or is missing. **All saved decisions**
 returns to the list. **Simulation** opens the current examples.
 
 The list covers regular-shift decisions for the two board examples
-under `local/board/`. A missing, damaged or mismatched record cannot
-be displayed as an approval. Other decisions remain available and no
-file is repaired or replaced. For command-line decisions or a detailed
-validation message, use `--reopen` with the file path.
+in the [active decision folder](install.md#where-files-go). The board
+cannot show a missing, damaged or mismatched record as an approval.
+Other decisions remain available and no file is repaired or replaced.
+For command-line decisions or a detailed validation message, use
+`--reopen` with the file path.
 
 ```sh
 python -m planner.day local/board/hall-repair-absent-11.json --reopen

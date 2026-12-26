@@ -11,6 +11,7 @@ from .day import Day, parse_day
 from .day.decision import ApprovalConflict, Decision, Rejected, approve, reopen
 from .day.recovery import Option
 from .inputs import _fields
+from .paths import data_root
 
 # The two schematics have fixed locations and three technician lanes.
 SITES = {"team-day": {"Mill", "Clinic", "Market", "School"},
@@ -37,12 +38,13 @@ def read_example(root: Path, name: str) -> dict:
 
 
 class Session:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, *, data_dir: Path | None = None):
         self.root = root
+        self.data_dir = data_dir if data_dir is not None else data_root(root)
         self.choices = {}
 
     def _folder(self) -> Path:
-        folder = self.root.resolve() / "local/board"
+        folder = self.data_dir.resolve() / "local/board"
         try:
             target = folder.resolve()
         except RuntimeError as error:
@@ -112,8 +114,8 @@ class Session:
 
 
 class BoardServer(ThreadingHTTPServer):
-    def __init__(self, root: Path, render):
-        self.session = Session(root)
+    def __init__(self, root: Path, render, *, data_dir: Path | None = None):
+        self.session = Session(root, data_dir=data_dir)
         self.render = render
         self.page = render(self.session).encode("utf-8")
         super().__init__(("127.0.0.1", 0), _Handler)

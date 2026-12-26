@@ -1,22 +1,24 @@
 """Build and open the two offline replacement simulations."""
 
 import argparse
+import hashlib
 import json
 import webbrowser
 from dataclasses import asdict
 from pathlib import Path
 
-from scripts.verify_case import load_evidence
-
 from . import clock, plan
+from .paths import ROOT, UI, data_root
 
-ROOT = Path(__file__).resolve().parents[1]
-UI = Path(__file__).with_name("ui")
+EVIDENCE_SHA256 = "e874c569f98f250007391fa1815dd951150704fc1a732021cc12fffe169e3e1a"
 
 
 def simulations():
     pump = json.loads((ROOT / "cases/pump-repair.json").read_text(encoding="utf-8"))
-    case = load_evidence()
+    raw = (ROOT / "cases/task-1181/evidence.json").read_bytes().replace(b"\r\n", b"\n")
+    if hashlib.sha256(raw).hexdigest() != EVIDENCE_SHA256:
+        raise ValueError("Task 1181 extract differs from the verified copy")
+    case = json.loads(raw)
     reference = {
         "earliest_departure": "12:40",
         "required_skill": case["required_skill"],
@@ -109,12 +111,13 @@ def render():
 
 def main():
     parser = argparse.ArgumentParser(prog="python -m planner.timeline", description=__doc__)
+    parser.add_argument("--data-dir", type=Path, help="folder containing dist")
     parser.add_argument("--no-open", action="store_true", help="build without opening a browser")
     args = parser.parse_args()
-    path = ROOT / "dist/timeline.html"
     try:
+        path = (args.data_dir or data_root(ROOT)).expanduser().resolve() / "dist/timeline.html"
         page = render()
-        path.parent.mkdir(exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(page, encoding="utf-8")
     except (ValueError, OSError) as exc:
         parser.error(str(exc))

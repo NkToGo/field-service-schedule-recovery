@@ -58,6 +58,29 @@ class ApprovalTests(unittest.TestCase):
         self.assertEqual(self.save(first)[0], 409)
         self.assertEqual(path.read_bytes(), content)
 
+    def test_separate_data_directory_reopens_existing_decisions_and_ignores_its_cases(self):
+        (first, _), _ = self.offer("hall-repair", absent=11)
+        _, receipt = self.save(first)
+        old = self.root / receipt["path"]
+        original = old.read_bytes()
+        with tempfile.TemporaryDirectory() as folder:
+            bundle = Path(folder)
+            shutil.copytree(self.root / "cases", bundle / "cases")
+            (self.root / "cases/team-day.json").write_text("different", encoding="utf-8")
+            self.session = Session(bundle, data_dir=self.root)
+            key, = self.session.saved_keys()
+            self.assertEqual(self.session.load(key).approved_at, receipt["approved_at"])
+            day = embedded(board.render(self.session))["team-day"]
+            choice = day["absences"][1]["options"][0]["choice"]
+            status, result = self.save(choice, "V301")
+            self.assertEqual(status, 200)
+            self.assertEqual(reopen(self.root / result["path"]).review.uncovered, ("V301",))
+            self.assertFalse((bundle / "local").exists())
+            self.assertEqual(old.read_bytes(), original)
+            (bundle / "cases/team-day.json").unlink()
+            with self.assertRaises(FileNotFoundError):
+                self.save(choice, "V301")
+
     def test_unreadable_saved_decision_cannot_be_confirmed_or_replaced(self):
         (key, _), _ = self.offer("hall-repair", absent=11)
         path = self.root / "local/board/hall-repair-absent-11.json"
