@@ -4,8 +4,8 @@ A technician drops out at lunchtime. Who can still reach the customer,
 finish the job and get back before the shift ends?
 
 > [!TIP]
-> **[Open the dispatch board](#open-the-dispatch-board)** to test an
-> absence or a late finish, or [try a one-minute dispatch decision](cases/task-1181/README.md).
+> **[Open the dispatch board](#open-the-dispatch-board)** to compare ways
+> to cover a repair, or [try a one-minute dispatch decision](cases/task-1181/README.md).
 
 ## Open the dispatch board
 
@@ -21,11 +21,17 @@ At **12:40** technician 14 is repairing a pump at the Mill. Choose
 to the Clinic at its locked 13:15 start. Press **+** once, then select
 **Clinic** to see why the commitment fails.
 
-Switch to **Absence** to see which visits need cover when technician 27
-is out. Choose **Reset** to restore the original day.
+Switch to **Absence** to see why technician 27's locked visit blocks
+recovery. Select technician 38 to find out why only five of six visits fit.
 
-The command opens `dist/board.html`, an offline [simulated team day](docs/team-day.md#read-the-dispatch-board).
-Forecasts keep the original assignments. Nothing is booked or approved.
+For a choice between two plans, select **Hall repair** at the top, then
+**Absence**. Preview **Option 1** and **Option 2** on the map and schedule.
+Both keep four visits. [Compare one fewer change with five minutes less driving](docs/recovery.md).
+**Show forecast** brings back the original assignments with the disruption.
+**Reset** restores the day.
+
+The command opens `dist/board.html` with two [offline simulations](docs/team-day.md#read-the-dispatch-board).
+Nothing is booked or approved.
 The page needs JavaScript but no server, packages or model.
 Use `python -m planner.board --no-open` to build it without launching it.
 

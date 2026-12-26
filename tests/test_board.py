@@ -2,23 +2,28 @@ import json
 import re
 import tempfile
 import unittest
+from dataclasses import asdict
 from pathlib import Path
 from unittest.mock import patch
 
 from planner import board, clock
 from planner.day import forecast, parse_day
+from planner.day.check import check
+from planner.day.recovery import recover
 
 SOURCE = Path(__file__).resolve().parents[1] / "cases/team-day.json"
 
 
-def embedded(page):
-    return json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>', page)[1])
+def embedded(page, example="team-day"):
+    return json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>', page)[1])[example]
 
 
 class BoardTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.data = embedded(board.render())
+        page = board.render()
+        cls.data = embedded(page)
+        cls.hall = embedded(page, "hall-repair")
 
     def setUp(self):
         self.source = json.loads(SOURCE.read_text(encoding="utf-8"))
@@ -122,10 +127,76 @@ class BoardTests(unittest.TestCase):
             self.assertEqual((mill["past_window"], market["past_window"]), (overtime, overtime))
             self.assertEqual(row["overtime"], overtime)
 
+    def test_every_investigation_matches_regular_shift_recovery(self):
+        for name, data in [("team-day", self.data), ("hall-repair", self.hall)]:
+            day = parse_day(json.loads(SOURCE.with_name(name + ".json").read_text(encoding="utf-8")))
+            active, = (v for v in day.visits if v.start < day.now)
+            events = [dict(absent=t.id) for t in day.technicians if t.id != active.technician]
+            events.extend(dict(overrun=(active.id, clock(t))) for t in range(active.finish + 1, 1440))
+            for event, row in zip(events, data["absences"] + data["overruns"], strict=True):
+                with self.subTest(example=name, **event):
+                    result = recover(day, **event)
+                    self.assertEqual(row["conflicts"], [asdict(c) for c in result.conflicts])
+                    for shown, option in zip(row["options"], result.options, strict=True):
+                        self.assertEqual(shown["drive"], option.plan.drive_minutes)
+                        self.assertEqual(shown["shift"], option.plan.start_change_minutes)
+                        self.assertEqual(shown["changes"], [asdict(c) for c in option.review.changes])
+                        self.assertEqual([g["visit"] for g in shown["gaps"]], list(option.review.uncovered))
+                        self.assert_preview(day, event, shown, option)
+
+    def assert_preview(self, day, event, shown, option):
+        assignments, uncovered = [], []
+        driving = 0
+        visits = {v.id: v for v in day.visits}
+        for route in shown["routes"]:
+            previous = route["ready"]
+            if route["tech"] == event.get("absent"):
+                self.assertIsNone(previous)
+                self.assertIsNone(route["back"])
+            for stop in route["stops"]:
+                visit = visits[stop["id"]]
+                self.assertEqual(stop["planned"], [visit.start, visit.finish])
+                self.assertFalse(stop["missed_lock"])
+                self.assertFalse(stop["past_window"])
+                if stop["start"] is None:
+                    self.assertFalse(visit.locked)
+                    uncovered.append(visit.id)
+                    continue
+                assignments.append(dict(visit=visit.id, technician=route["tech"], start=clock(stop["start"])))
+                if stop["active"]:
+                    self.assertEqual(stop["finish"], previous)
+                    if "overrun" in event:
+                        self.assertEqual(clock(stop["finish"]), event["overrun"][1])
+                else:
+                    self.assertEqual(stop["finish"] - stop["start"], visit.duration_minutes)
+                    self.assertEqual(stop["depart"], previous)
+                    self.assertLessEqual(stop["arrive"], stop["start"])
+                    driving += stop["arrive"] - previous
+                previous = stop["finish"]
+            if route["back"] is not None:
+                driving += route["back"] - previous
+        self.assertEqual(driving, shown["drive"])
+        proposal = {"assignments": assignments, "uncovered": uncovered}
+        self.assertEqual(proposal, option.proposal())
+        review = check(day, proposal, **event)
+        self.assertEqual(review, option.review)
+        self.assertFalse(review.issues)
+        self.assertEqual({r["tech"]: r["back"] for r in shown["routes"] if r["back"] is not None},
+                         {r.technician: r.back for r in review.returns})
+
+    def test_uncovered_market_has_a_reason_for_each_technician(self):
+        gap, = self.data["absences"][1]["options"][0]["gaps"]
+        self.assertEqual((gap["visit"], gap["minutes"]), ("V301", 30))
+        self.assertEqual(gap["reasons"], [
+            "Tech 14 · Locked at Clinic 13:15–13:45", "Tech 27 · Missing motor skill", "Tech 38 · Absent",
+        ])
+
     def test_build_only_and_default_launch_are_self_contained(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(board.webbrowser, "open") as launch:
             root = Path(folder)
             (root / "cases").mkdir()
+            hall = SOURCE.with_name("hall-repair.json")
+            (root / "cases/hall-repair.json").write_bytes(hall.read_bytes())
             self.source["technicians"][0]["skills"].append("</script><b>test</b>")
             (root / "cases/team-day.json").write_text(json.dumps(self.source), encoding="utf-8")
             with patch.object(board, "ROOT", root), patch("builtins.print"):

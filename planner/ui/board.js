@@ -1,7 +1,9 @@
 "use strict";
 
 const $ = id => document.getElementById(id);
-const {now, depot, routes: original, absences, overruns} = JSON.parse($("data").textContent);
+const examples = JSON.parse($("data").textContent);
+let now, depot, original, absences, overruns, start;
+let disruption, preview;
 const clock = t => String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0")
   + (t >= 1440 ? " +1d" : "");
 const range = (start, end) => clock(start % 1440) + "–" + clock(end);
@@ -10,7 +12,12 @@ const label = name => name[0].toUpperCase() + name.slice(1);
 const color = route => "route-" + routes.indexOf(route);
 let routes, visits, current, end;
 
+const changeFor = stop => preview?.changes.find(c => c.visit === stop.id);
+const assignment = a => `Tech ${a.technician} at ${clock(a.start)}`;
+
 function consequence(stop) {
+  const change = changeFor(stop);
+  if (change) return `Proposed · ${assignment(change.proposed)}`;
   const issues = [];
   if (stop.start === null) {
     issues.push("Uncovered");
@@ -27,6 +34,7 @@ function consequence(stop) {
 }
 
 function severity(stop) {
+  if (changeFor(stop)) return "proposed";
   if (stop.start === null || stop.missed_lock || stop.past_window) return "conflict";
   return stop.finish > stop.planned[1] ? "changed" : "";
 }
@@ -87,10 +95,13 @@ function makeMap() {
     title.append(name);
     if (name === depot) continue;
     const choices = add(site, "div", "choices");
-    for (const {route, stop} of visits.filter(v => v.stop.site === name)) {
+    const atSite = visits.filter(v => v.stop.site === name);
+    const sameTech = atSite.length > 1 && atSite.every(v => v.route === atSite[0].route);
+    if (sameTech) title.append(" · " + atSite[0].route.tech);
+    for (const {route, stop} of atSite) {
       const pin = visitButton(choices, "pin", route, stop);
       if (stop.active) add(pin, "i", "dot");
-      pin.append(route.tech);
+      pin.append(sameTech ? clock(stop.start) : route.tech);
       if (stop.locked) icon(pin, "lock");
     }
   }
@@ -121,7 +132,9 @@ function drawPaths() {
     // Fan out shared legs, including opposite directions, around their midpoint.
     const shared = lanes.filter(l => (l.from === from && l.to === to) || (l.from === to && l.to === from));
     const lane = shared.findIndex(l => l.route === route && l.from === from);
-    const bend = (lane - (shared.length - 1) / 2) * (from < to ? 1 : -1) * 0.16;
+    // On the narrow layout the direct Clinic return must pass left of Market.
+    const bypass = from === "Clinic" && to === depot && paths.clientWidth <= 520;
+    const bend = bypass ? 0.29 : (lane - (shared.length - 1) / 2) * (from < to ? 1 : -1) * 0.16;
     const mx = x + dx / 2 - bend * dy, my = y + dy / 2 + bend * dx;
     const d = `M${x} ${y} Q${mx - dx / 4} ${my - dy / 4} ${mx} ${my} T${x + dx} ${y + dy}`;
     const id = "arrow-" + defs.childElementCount;
@@ -133,7 +146,6 @@ function drawPaths() {
   }
 }
 
-const start = Math.floor(Math.min(now, ...original.flatMap(r => r.stops.map(s => s.start))) / 60) * 60;
 const position = t => (t - start) / (end - start) * 100 + "%";
 
 function interval(node, from, to) {
@@ -154,7 +166,8 @@ function makeSchedule() {
   rows.scrollLeft = 0;
   // Keep the original time span when a route disappears. Extend it for late returns.
   end = Math.ceil(Math.max(...original.map(r => r.back), ...routes.map(r => r.back)) / 30) * 30;
-  rows.style.setProperty("--track-width", (end - start) / 30 * (end >= 1440 ? 120 : 74) + "px");
+  const shortest = Math.min(...visits.map(v => v.stop.planned[1] - v.stop.planned[0]));
+  rows.style.setProperty("--track-width", (end - start) / shortest * (end >= 1440 ? 120 : 74) + "px");
   const headings = add(rows, "div", "row headings");
   add(headings, "span", "", "Technician");
   add(headings, "span", "", "At " + clock(now));
@@ -178,10 +191,11 @@ function makeSchedule() {
     if (absent) {
       row.classList.add("absent");
       add(state, "strong", "", "Absent");
-      add(state, "span", "", route.stops.length + " uncovered");
+      add(state, "span", "", route.stops.length ? route.stops.length + " uncovered" : "No visits");
     } else {
       add(state, "strong", "", route.location + (busy ? " · Active" : ""));
-      add(state, "span", "", (route.shift[0] > now ? "Starts " : "Ready ") + clock(route.ready));
+      const ready = (route.shift[0] > now ? "Starts " : "Ready ") + clock(route.ready);
+      add(state, "span", "", route.stops.length ? ready : "No visits");
     }
     const track = add(row, "div", "track");
     track.dataset.now = clock(now);
@@ -199,7 +213,7 @@ function makeSchedule() {
       add(bar, "span", "", period(stop));
       if (stop.active) bar.classList.add("active");
     }
-    if (!absent) drive(track, route.stops.at(-1).finish, route.back);
+    if (!absent) drive(track, route.stops.at(-1)?.finish ?? route.ready, route.back);
     const shift = add(row, "div", "shift");
     add(shift, "strong", "", range(...route.shift));
     add(shift, "span", "", absent ? "No return" : "Back " + clock(route.back));
@@ -230,7 +244,8 @@ function select(index) {
   add(head, "h3", "", stop.site);
   add(head, "span", "code", stop.id);
   const uncovered = stop.start === null;
-  const badge = add(head, "span", "badge", uncovered ? "Uncovered" : stop.active ? "In progress" : "Upcoming");
+  const change = changeFor(stop);
+  const badge = add(head, "span", "badge", uncovered ? "Uncovered" : stop.active ? "In progress" : change ? "Proposed" : "Upcoming");
   if (stop.active) badge.classList.add("live");
   if (uncovered) badge.classList.add("warning");
   const service = add(detail, "div", "service");
@@ -240,7 +255,7 @@ function select(index) {
 
   if (!uncovered && severity(stop)) {
     const note = add(detail, "div", "effect " + severity(stop));
-    add(note, "span", "", "Planned " + range(...stop.planned));
+    add(note, "span", "", change ? "Original · " + assignment(change.before) : "Planned " + range(...stop.planned));
     add(note, "strong", "", consequence(stop));
   }
 
@@ -255,7 +270,7 @@ function select(index) {
   if (stop.locked) icon(lock, "lock");
   lock.append(stop.missed_lock ? "Lock conflict" : stop.locked ? "Locked" : "Flexible");
   if (stop.missed_lock) lock.className = "warning";
-  fact(uncovered ? "Original technician" : "Assigned to", "Tech " + route.tech).className = "assigned";
+  fact(uncovered ? "Original technician" : change ? "Proposed technician" : "Assigned to", "Tech " + route.tech).className = "assigned";
   if (uncovered) {
     fact("Service needed", (stop.planned[1] - stop.planned[0]) + " min");
     const message = stop.locked ? "The locked assignment cannot be kept." : "This visit needs cover.";
@@ -276,7 +291,7 @@ function select(index) {
   let margin = `${spare} min ${next ? "before service" : "to shift end"}`;
   if (next && !spare) margin = "No time to spare";
   if (route.overtime && !next) margin = route.overtime + " min past shift end";
-  if (next && next.start > next.planned[0]) margin = (next.start - next.planned[0]) + " min late";
+  if (next && next.start > next.planned[0]) margin = (next.start - next.planned[0]) + (preview ? " min later" : " min late");
   if (next ? next.missed_lock || next.past_window : route.overtime) follow.classList.add("conflict");
   add(follow, "span", "", `${drive} min drive · ${margin}`);
 }
@@ -289,7 +304,6 @@ function showImpact(route) {
     $("announcement").textContent = "Original day restored";
     return;
   }
-  const messages = [];
   for (const stop of route.stops) {
     const button = add(impact, "button", severity(stop));
     const title = add(button, "strong", "", stop.site);
@@ -299,7 +313,6 @@ function showImpact(route) {
     const effect = consequence(stop) || (stop.start === stop.arrive
       ? "On time · No time to spare" : `On time · ${stop.start - stop.arrive} min spare`);
     add(button, "span", "", effect);
-    messages.push(`${stop.site} · ${effect}`);
     button.onclick = () => inspect(button, stop);
   }
   const summary = add(impact, "div", route.overtime ? "conflict" : "");
@@ -313,7 +326,92 @@ function showImpact(route) {
       ? `${route.overtime} min past shift end · Not approved`
       : `${route.shift[1] - route.back} min to shift end`);
   }
-  $("announcement").textContent = [`Tech ${route.tech} forecast`, ...messages, summary.innerText].join(". ");
+}
+
+function showComparison(route) {
+  const findings = $("findings"), options = $("options");
+  findings.replaceChildren();
+  options.replaceChildren();
+  $("recovery").hidden = !route;
+  if (!route) return;
+  const stops = original.flatMap(r => r.stops);
+  const lookup = id => stops.find(s => s.id === id);
+  const best = route.options[0];
+  const total = stops.length;
+  $("ranking").hidden = !best;
+  $("coverage").className = !best || best.gaps.length ? "conflict" : "complete";
+  if (!best) {
+    $("coverage").textContent = "Blocked";
+    add(findings, "strong", "", "These conflicts remain even with all flexible visits removed.");
+    for (const issue of route.conflicts) {
+      const visit = lookup(issue.visit);
+      const name = visit ? `${visit.site} ${visit.id} locked at ${clock(visit.start)}` : "Depot return";
+      add(findings, "div", "", `Tech ${issue.technician} · ${name} · ${issue.detail}`);
+    }
+    return;
+  }
+  $("coverage").textContent = `${total - best.gaps.length} of ${total} possible`;
+  const second = route.options[1];
+  if (second && best.changes.length < second.changes.length) {
+    const saving = best.drive - second.drive;
+    const reason = "Option 1 ranks first because it changes fewer visits.";
+    findings.textContent = saving > 0 ? `${reason} Option 2 saves ${saving} min of driving.` : reason;
+  }
+  for (const gap of best.gaps) {
+    const stop = lookup(gap.visit);
+    add(findings, "strong", "", `${stop.site} ${stop.id} needs cover · ${gap.minutes} min · ${range(...stop.window)}`);
+    for (const reason of gap.reasons) add(findings, "div", "", reason);
+  }
+  for (const [i, option] of route.options.entries()) {
+    const button = add(options, "button", "option");
+    const title = add(button, "strong", "", "Option " + (i + 1));
+    add(title, "span", "");
+    const count = option.changes.length;
+    add(button, "span", "metrics", `${count} ${count === 1 ? "change" : "changes"} · ${option.shift} min shifted · ${option.drive} min driving`);
+    for (const change of option.changes) {
+      const stop = lookup(change.visit);
+      const line = add(button, "span", "move");
+      add(line, "b", "", stop.site + " " + stop.id);
+      line.append(`${assignment(change.before)} → ${assignment(change.proposed)}`);
+    }
+    if (!count) add(button, "span", "move", option.gaps.length
+      ? "Keep the covered visits as scheduled. The gap remains."
+      : "Keep current technicians and start times.");
+    button.onclick = () => showPlan(preview === option ? null : option);
+  }
+}
+
+function showPlan(option, preferred) {
+  preview = option;
+  const rank = option ? disruption.options.indexOf(option) + 1 : null;
+  const name = option ? "Option " + rank : "Forecast";
+  $("scenario-title").textContent = option ? "Scenario" : "Forecast";
+  $("impact").hidden = !disruption || !!option;
+  $("forecast").hidden = !option;
+  for (const [i, button] of [...$("options").children].entries()) {
+    const active = rank === i + 1;
+    button.setAttribute("aria-pressed", active);
+    button.querySelector("strong span").textContent = active ? "Previewing" : "Preview";
+  }
+  $("map-label").textContent = option ? name + " map" : "Route map";
+  $("detail-title").textContent = option ? name + " preview" : "Visit details";
+  $("schedule-label").textContent = option ? name + " preview" : disruption ? "Team forecast" : "Team schedule";
+  routes = option?.routes ?? original.map(r => r.tech === disruption?.tech ? disruption : r);
+  visits = routes.flatMap(r => r.stops.map(stop => ({route: r, stop})));
+  const gaps = visits.filter(v => v.stop.start === null).length;
+  const locked = visits.filter(v => v.stop.locked).length;
+  const active = visits.filter(v => v.stop.active).length;
+  $("summary").textContent = gaps
+    ? `${visits.length - gaps} covered · ${gaps} uncovered · ${locked} locked`
+    : `${visits.length} visits · ${active} in progress · ${locked} locked`;
+  makeMap();
+  makeSchedule();
+  const first = preferred ?? option?.changes[0]?.visit ?? disruption?.stops[0].id;
+  select(Math.max(0, visits.findIndex(v => v.stop.id === first)));
+  drawPaths();
+  if (disruption) $("announcement").textContent = option
+    ? name + " preview. " + $("options").children[rank - 1].innerText
+    : $("impact").innerText + ". " + $("coverage").innerText + ". " + $("findings").innerText;
 }
 
 // Each simulation replaces just one original route. Scenarios never accumulate.
@@ -328,23 +426,14 @@ function show(route = null) {
   $("overrun-controls").hidden = !overrun;
   $("minutes").setAttribute("aria-invalid", "false");
   $("error").textContent = "";
-  const previous = visits?.[current];
-  routes = original.map(r => r.tech === route?.tech ? route : r);
-  visits = routes.flatMap(r => r.stops.map(stop => ({route: r, stop})));
-  $("schedule-label").textContent = route ? "Team forecast" : "Team schedule";
-  const locked = visits.filter(v => v.stop.locked).length;
-  const active = visits.filter(v => v.stop.active).length;
-  $("summary").textContent = absence
-    ? `${visits.length - route.stops.length} covered · ${route.stops.length} uncovered · ${locked} locked`
-    : `${visits.length} visits · ${active} in progress · ${locked} locked`;
-  makeMap();
-  makeSchedule();
-  showImpact(route);
   // Keep the inspected stop when adjusting a delay on the same route.
-  const adjusting = route && previous?.route.tech === route.tech && !original.includes(previous.route);
-  const first = route ? visits.findIndex(v => v.route === route) : 0;
-  select(adjusting ? current : first);
-  drawPaths();
+  const selected = visits?.[current];
+  const adjusting = overrun && !preview && selected?.route === disruption && disruption?.tech === route.tech;
+  disruption = route;
+  preview = null;
+  showImpact(route);
+  showComparison(route);
+  showPlan(null, adjusting ? selected.stop.id : null);
 }
 
 let minutes = 5;
@@ -372,20 +461,32 @@ function reset() {
   show();
 }
 
-for (const route of absences) {
-  add($("absent"), "option", "", "Tech " + route.tech).value = route.tech;
+function loadExample() {
+  ({now, depot, routes: original, absences, overruns} = examples[$("example").value]);
+  start = Math.floor(Math.min(now, ...original.flatMap(r => r.stops.map(s => s.start))) / 60) * 60;
+  $("absent").replaceChildren();
+  for (const route of absences) {
+    add($("absent"), "option", "", "Tech " + route.tech).value = route.tech;
+  }
+  $("minutes").max = overruns.length;
+  $("now").textContent = clock(now);
+  reset();
 }
+$("example").onchange = loadExample;
+$("forecast").onclick = () => {
+  const button = $("options").children[disruption.options.indexOf(preview)];
+  showPlan(null);
+  button.focus();
+};
 $("absence").onclick = () => $("absence-controls").hidden ? show(absences[$("absent").selectedIndex]) : reset();
 $("absent").onchange = () => show(absences[$("absent").selectedIndex]);
 $("overrun").onclick = () => $("overrun-controls").hidden ? showOverrun(minutes) : reset();
-$("minutes").max = overruns.length;
 $("minutes").oninput = event => showOverrun(event.target.valueAsNumber);
 $("less").onclick = () => showOverrun(Math.max(1, minutes - 1));
 $("more").onclick = () => showOverrun(Math.min(overruns.length, minutes + 1));
 $("reset").onclick = () => {
   if ($("reset").getAttribute("aria-disabled") === "false") reset();
 };
-$("now").textContent = clock(now);
 $("prev").onclick = () => select(current - 1);
 $("next").onclick = () => select(current + 1);
 function showSelected(container) {
@@ -395,6 +496,6 @@ function showSelected(container) {
 }
 $("to-map").onclick = () => showSelected("map");
 $("to-schedule").onclick = () => showSelected("rows");
-reset();
+loadExample();
 new ResizeObserver(drawPaths).observe($("map"));
 new ResizeObserver(checkWidth).observe($("rows"));

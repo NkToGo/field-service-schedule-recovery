@@ -23,6 +23,10 @@
     <div class="wrap top">
       <div class="brand"><i aria-hidden="true"></i>Field Service</div>
       <h1>Dispatch board</h1>
+      <select id="example" aria-label="Simulated day">
+        <option value="team-day">Team day</option>
+        <option value="hall-repair">Hall repair</option>
+      </select>
       <span class="mode">Offline simulation</span>
       <span class="time"><svg aria-hidden="true"><use href="#clock"/></svg><span id="now"></span></span>
     </div>
@@ -55,11 +59,28 @@
       </div>
       <div id="error" role="alert"></div>
       <div id="impact" aria-label="Affected route" role="group" hidden></div>
+      <section id="recovery" aria-labelledby="recovery-title" hidden>
+        <div class="comparison">
+          <h2 id="recovery-title">Regular-shift recovery</h2>
+          <strong id="coverage"></strong>
+          <details id="ranking">
+            <summary>How options rank</summary>
+            <p>Keep active work and locked starts fixed. Cover the most visits, then
+            change the fewest assignments or starts. A visit counts once even if both change.
+            Next minimize total minutes moved earlier or later, then remaining driving
+            including depot returns. Exact ties use technician, visit ID and start order.
+            Up to three distinct allocations are shown.</p>
+          </details>
+          <button id="forecast" hidden>Show forecast</button>
+        </div>
+        <div id="findings"></div>
+        <div id="options" role="group" aria-label="Preview a recovery option"></div>
+      </section>
       <span class="sr" id="announcement" role="status"></span>
     </section>
     <section class="panel map" aria-labelledby="map-title">
       <div class="heading">
-        <h2 id="map-title"><svg aria-hidden="true"><use href="#route"/></svg>Route map</h2>
+        <h2 id="map-title"><svg aria-hidden="true"><use href="#route"/></svg><span id="map-label">Route map</span></h2>
         <span>Schematic · Not to scale</span>
       </div>
       <div id="map">
@@ -96,7 +117,7 @@
       <div id="rows" role="region" aria-label="Technician timeline"></div>
     </section>
   </main>
-  <footer class="wrap">Forecast only. Assignments stay fixed and overtime requires approval. A lock fixes the technician and start time.</footer>
+  <footer class="wrap">Simulation only. Previews never change bookings or approve overtime. A lock fixes the technician and start time.</footer>
   <script type="application/json" id="data"><!-- snapshot --></script>
   <script>/* script */</script>
 </body>

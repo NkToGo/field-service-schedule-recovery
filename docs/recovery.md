@@ -5,7 +5,18 @@ Technician 22 is finishing a pump repair. Technician 33 starts at 13:00
 and has a locked appointment at the Gate at 14:00. Both can repair the
 motor at the Hall. Which customer times would have to change?
 
-Run this from the repository root with Python 3.10 or later.
+On the [dispatch board](../README.md#open-the-dispatch-board), select
+**Hall repair** and choose **Absence**. The forecast shows the uncovered
+Hall visit. Select either option to preview the proposed route and return
+time. Select the Pool in **Option 2** to see which other customer would
+need a new start. **Show forecast** leaves the preview.
+
+The board shows up to three independently checked options for regular
+shifts. **How options rank** explains the order. The board never saves
+or approves a change.
+
+To compare the same options in a terminal, run this from the repository
+root with Python 3.10 or later.
 
 ```sh
 python -m planner.day cases/hall-repair.json --absent 11 --recover
@@ -43,8 +54,9 @@ python -m planner.day cases/team-day.json --overrun V101 13:01 --recover
   first option delays the Pool visit to 13:50 and keeps the same crew.
 - **Partial** means the best coverage still leaves work uncovered.
   With 38 absent, five visits fit. V301 needs a separate decision.
-  Technician 27 lacks the motor skill and 14 cannot get there in time
-  after the locked Clinic visit.
+  Technician 27 lacks the motor skill. Technician 14's locked Clinic
+  visit from 13:15 to 13:45 leaves only 15 minutes on either side in
+  the Market's 13:00–14:00 window. The repair needs 30 minutes.
 - **Blocked** means no regular-shift plan satisfies all fixed commitments.
   Leaving the Mill at 13:01 puts 14 at the Clinic at 13:16, one minute
   late. The planner offers no schedule. It shows the checker’s findings

@@ -1,13 +1,15 @@
-"""Build the offline dispatch board for the simulated team day."""
+"""Build the offline dispatch board for two simulated days."""
 
 import argparse
 import json
 import webbrowser
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from . import clock
 from .__main__ import _unique_fields
-from .day import Day, Route, forecast, parse_day
+from .day import Day, ProjectedVisit, Route, Visit, forecast, parse_day
+from .day.recovery import Option, recover
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = Path(__file__).with_name("ui")
@@ -46,26 +48,91 @@ def snapshot(day: Day) -> dict:
     return {"now": day.now, "depot": day.depot, "routes": [_row(day, r) for r in routes]}
 
 
+def _gap(day: Day, visit: Visit, routes: tuple[Route, ...]) -> dict:
+    """Explain exclusions that follow directly from the window and fixed work."""
+    first = max(day.now, visit.customer_window[0])
+    last = visit.customer_window[1] - visit.duration_minutes
+    reasons = []
+    for route in routes:
+        tech = route.technician
+        if route.ready is None:
+            detail = "Absent"
+        elif visit.required_skill not in tech.skills:
+            detail = f"Missing {visit.required_skill} skill"
+        else:
+            # A fixed interval overlaps every possible service slot, even without travel.
+            detail = None
+            for stop in route.visits:
+                fixed = stop.visit
+                finish = stop.finish if fixed.start < day.now else fixed.finish
+                if fixed.locked and fixed.start < first + visit.duration_minutes and finish > last:
+                    detail = f"Locked at {fixed.location} {clock(fixed.start)}–{clock(finish)}"
+                    break
+        if detail:
+            reasons.append(f"Tech {tech.id} · {detail}")
+    return {"visit": visit.id, "minutes": visit.duration_minutes, "reasons": reasons}
+
+
+def _preview(day: Day, routes: tuple[Route, ...], option: Option) -> dict:
+    """Project the checked stops and returns without changing the original bookings."""
+    visits = {v.id: v for v in day.visits}
+    returns = {r.technician: r.back for r in option.review.returns}
+    rows = []
+    for route in routes:
+        tech = route.technician.id
+        if route.ready is None:
+            # Keep uncovered appointments visible at their original times.
+            stops = [s for s in route.visits if s.visit.id in option.review.uncovered]
+        else:
+            stops = []
+            for move in option.plan.stops:
+                if move.technician != tech:
+                    continue
+                visit = visits[move.visit]
+                finish = route.ready if visit.start < day.now else move.start + visit.duration_minutes
+                stops.append(ProjectedVisit(visit, move.start, finish))
+        rows.append(_row(day, replace(route, visits=tuple(stops), back=returns.get(tech))))
+    return {
+        "routes": rows,
+        "changes": [asdict(c) for c in option.review.changes],
+        "gaps": [_gap(day, visits[key], routes) for key in option.review.uncovered],
+        "shift": option.plan.start_change_minutes,
+        "drive": option.plan.drive_minutes,
+    }
+
+
+def _scenario(day: Day, index: int, **event) -> dict:
+    routes = forecast(day, **event)
+    result = recover(day, **event)
+    row = _row(day, routes[index])
+    row["conflicts"] = [asdict(issue) for issue in result.conflicts]
+    row["options"] = [_preview(day, routes, option) for option in result.options]
+    return row
+
+
 def _scenarios(day: Day) -> dict:
-    """Keep only the affected row from each independent forecast of this example."""
+    """Each example has one active repair and two technicians eligible for absence."""
     data = snapshot(day)
     active, = (v for v in day.visits if v.start < day.now)
     data["absences"] = [
-        _row(day, forecast(day, absent=tech.id)[i])
+        _scenario(day, i, absent=tech.id)
         for i, tech in enumerate(day.technicians) if tech.id != active.technician
     ]
     index = next(i for i, t in enumerate(day.technicians) if t.id == active.technician)
     data["overruns"] = [
-        _row(day, forecast(day, overrun=(active.id, clock(finish)))[index])
+        _scenario(day, index, overrun=(active.id, clock(finish)))
         for finish in range(active.finish + 1, 24 * 60)
     ]
     return data
 
 
 def render() -> str:
-    source = (ROOT / "cases/team-day.json").read_text(encoding="utf-8")
-    day = parse_day(json.loads(source, object_pairs_hook=_unique_fields))
-    payload = json.dumps(_scenarios(day), separators=(",", ":")).replace("<", r"\u003c")
+    examples = {}
+    for name in ("team-day", "hall-repair"):
+        source = (ROOT / "cases" / f"{name}.json").read_text(encoding="utf-8")
+        day = parse_day(json.loads(source, object_pairs_hook=_unique_fields))
+        examples[name] = _scenarios(day)
+    payload = json.dumps(examples, separators=(",", ":")).replace("<", r"\u003c")
     html = (UI / "board.html").read_text(encoding="utf-8")
     html = html.replace("/* styles */", (UI / "board.css").read_text(encoding="utf-8"))
     html = html.replace("/* script */", (UI / "board.js").read_text(encoding="utf-8"))

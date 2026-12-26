@@ -1,4 +1,4 @@
-"""Exercise the schedule and one-disruption forecasts at desktop and phone widths."""
+"""Exercise forecasts and recovery previews at desktop and phone widths."""
 
 from check_page import check_page
 
@@ -15,7 +15,7 @@ try {
     expect(buttons.length === 2 && buttons.every(b => b.dataset.visit === id), id + " selection");
     expect(get(".code").textContent === id, id + " details");
   }
-  const data = JSON.parse(get("#data").textContent);
+  const data = JSON.parse(get("#data").textContent)["team-day"];
   const mobile = innerWidth <= 630;
   expect(document.documentElement.scrollWidth <= innerWidth, "Horizontal overflow");
   expect(get("#now").textContent === "12:40" && all(".bar").length === 6, "Team snapshot");
@@ -100,11 +100,22 @@ try {
   contains("#detail", "Lock conflict");
   contains(".service", "14:15–14:45");
   contains(".service", "Planned");
+  contains("#coverage", "Blocked");
+  contains("#findings", "Mill V202 locked at 14:15");
+  expect(!get(".option"), "Cannot move a locked appointment");
   change("#absent", 38, "change");
   selected("V301");
   expect(all(".bar.uncovered").length === 1 && get('#paths > path[data-tech="27"]')
          && !get('#paths > path[data-tech="38"]'), "Switch absent technician");
   contains("#detail", "Flexible");
+  contains("#coverage", "5 of 6 possible");
+  contains("#findings", "Market V301 needs cover");
+  contains("#findings", "Locked at Clinic");
+  contains("#findings", "Missing motor skill");
+  click(".option");
+  selected("V301");
+  contains("#summary", "1 uncovered");
+  expect(get("#impact").hidden && get(".bar.uncovered"), "Partial preview must retain the gap");
 
   click("#overrun");
   selected("V101");
@@ -112,9 +123,19 @@ try {
   contains("#finish", "13:00");
   contains("#impact button:nth-child(2)", "On time");
   expect(!get("#impact .conflict"), "False conflict at five minutes");
+  expect(all(".option").length === 2, "Two ways to cover Market");
+  click(".option:nth-child(2)");
+  selected("V103");
+  contains(".assigned", "Tech 38");
+  contains('.site[data-site="Market"] strong', "Market · 38");
+  expect(all('.site[data-site="Market"] .pin').map(p => p.textContent).join() === "13:20,14:00",
+         "Distinguish both visits to Market");
+  expect(get('#paths > path[data-from="Clinic"][data-to="Depot"]'), "Direct return from Clinic");
   click("#more");
   contains("#finish", "13:01");
   contains("#impact", "Lock missed by 1 min");
+  contains("#findings", "earliest arrival 13:16");
+  expect(!get(".option") && get("#forecast").hidden && !get('[data-impact="proposed"]'), "Stale plan");
   click('.pin[data-visit="V102"]');
   selected("V102");
   contains(".effect", "Planned 13:15–13:45");
@@ -150,6 +171,57 @@ try {
   expect(all("#paths > path").length === 8 && !get(".modes [aria-pressed=true]"), "Reset routes");
   contains(".service", "12:15–12:55");
   contains(".shift", "Back 15:00");
+
+  change("#example", "hall-repair", "change");
+  expect(get("#recovery").hidden && all(".bar").length === 4, "Original Hall day");
+  click("#absence");
+  selected("P1");
+  contains(".badge", "Uncovered");
+  contains("#coverage", "4 of 4 possible");
+  contains("#findings", "Option 2 saves 5 min of driving");
+  contains(".option", "1 change · 10 min shifted · 70 min driving");
+  contains(".option:nth-child(2)", "2 changes · 5 min shifted · 65 min driving");
+  click(".option");
+  selected("P1");
+  contains("#map-label", "Option 1 map");
+  contains(".effect", "Original · Tech 11 at 13:00");
+  contains(".effect", "Proposed · Tech 33 at 13:10");
+  contains(".technician.absent", "No visits");
+  expect(!get(".uncovered") && !get('#paths > path[data-tech="11"]'), "Hall covered");
+  expect(get('#paths > path[data-tech="33"][data-from="Hall"][data-to="Gate"]'), "Gate connection");
+  click(".option:nth-child(2)");
+  selected("P1");
+  contains(".option[aria-pressed=true]", "Option 2");
+  contains("#schedule-label", "Option 2 preview");
+  contains(".effect", "Proposed · Tech 22 at 13:00");
+  expect(all('.bar[data-impact="proposed"]').length === 2 &&
+         all('.pin[data-impact="proposed"]').length === 2, "Hall and Pool moves");
+  contains('.bar[data-visit="P2"]', "12:20–12:50");
+  contains('.bar[data-visit="P4"]', "14:00");
+  click('.pin[data-visit="P3"]');
+  selected("P3");
+  contains(".effect", "Original · Tech 22 at 13:40");
+  contains(".effect", "Proposed · Tech 22 at 13:45");
+  contains(".follow", "14:25");
+  expect(document.documentElement.scrollWidth <= innerWidth, "Preview overflow");
+  click("#forecast");
+  selected("P1");
+  contains(".badge", "Uncovered");
+  expect(document.activeElement === get(".option:nth-child(2)") && !get(".option[aria-pressed=true]"),
+         "Restore focus and leave preview");
+  change("#absent", 33, "change");
+  contains("#findings", "Gate P4 locked at 14:00");
+  click("#overrun");
+  expect(all(".option").length === 3, "Three Shop overrun options");
+  click(".option:nth-child(3)");
+  contains('.bar[data-visit="P2"]', "12:20–12:55");
+  contains('.bar[data-visit="P3"]', "13:50");
+  delay(51);
+  contains("#coverage", "Blocked");
+  contains("#findings", "Shop P2");
+  change("#example", "team-day", "change");
+  selected("V101");
+  expect(get("#recovery").hidden && get("#impact").hidden && all(".pin").length === 6, "Reset example");
   document.body.textContent = "Board passed";
 } catch (error) {
   document.body.textContent = String(error);

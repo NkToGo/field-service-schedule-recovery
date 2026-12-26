@@ -9,10 +9,10 @@ can see where the plan breaks before deciding what to move.
 ## Read the dispatch board
 
 Run `python -m planner.board` from the repository root with Python 3.10
-or later. The board opens the original assignments in `cases/team-day.json`.
-The planner checks the schedule and calculates each forecast when building
-the page. The clock stays at 12:40. Switching scenarios replaces the previous
-disruption. **Reset** or reload the page to restore the original day.
+or later. The board opens **Team day** with the original assignments in
+`cases/team-day.json`. The planner calculates forecasts and checks recovery
+options when building the page. The clock stays at 12:40. Switching days
+or choosing **Reset** clears the disruption and any preview.
 
 | Choose | What to check |
 | --- | --- |
@@ -20,12 +20,14 @@ disruption. **Reset** or reload the page to restore the original day.
 | **Overrun** | Start with five extra minutes at the Mill. Press **+** once to see the Clinic miss its locked start while service still fits the customer window. |
 | **30** extra minutes | Select each visit in the forecast to compare service times with the original plan. Check the return to the depot at 15:20, five minutes after shift end. No overtime is approved. |
 
-The overrun field accepts whole minutes from 1 to 664, covering every later
-finish from 12:56 through 23:59. An invalid entry leaves the last valid
-forecast visible with a warning. A time marked `+1d` falls on the next day.
+At the Mill the overrun field accepts 1 to 664 whole minutes, covering
+every later finish from 12:56 through 23:59. In [Hall repair](recovery.md)
+the Shop repair can run 1 to 669 extra minutes. An invalid entry leaves
+the last valid result visible with a warning. A time marked `+1d` falls on the next day.
 Scroll a long timeline horizontally to reach the later stops.
 
 - Select a technician number at a site or a visit on the schedule.
+  When one technician has both Market visits, select a start time instead.
   The map highlights that route and the details show the customer
   window, required skill, commitment and time to the next stop.
   The Mill and Market each have two visits. The map is schematic.
@@ -45,6 +47,9 @@ Scroll a long timeline horizontally to reach the later stops.
 - An exclamation mark flags uncovered work, a missed lock or service
   past a customer window. Dashed visits show the original times of
   uncovered work. An absent technician has no forecast drives or return.
+- In a preview, an arrow marks a proposed change. Select that visit to
+  compare its original and proposed technician and start. **Show forecast**
+  returns to the same disruption with the original assignments.
 
 ## Forecast a disruption
 
