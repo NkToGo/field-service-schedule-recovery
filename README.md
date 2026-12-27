@@ -202,9 +202,10 @@ python -m unittest discover -s tests -v
 
 CI also exercises both standalone pages, local approval and reopening in Chrome.
 It installs the application in a fresh environment, compares both previews
-and reopens a saved approval after a restart outside the repository.
-The approval checks use temporary decision files. To repeat the Chrome
-checks, run the following commands. Replace `google-chrome` with the path to a
+and [checks every recovery option](docs/roadmap.md#installed-board-verification)
+in temporary decision folders. A separate check reopens a saved approval
+after a restart outside the repository. To repeat the Chrome checks, run
+the following commands. Replace `google-chrome` with the path to a
 Chrome executable that supports `--dump-dom` if needed.
 
 ```sh
@@ -219,8 +220,8 @@ to run `python -I tests/check_install.py -v`. The process restart check
 uses a Linux terminal interrupt. On Windows, follow the
 [restart instructions](docs/install.md#launch-and-restart) to check that step.
 
-The [roadmap](docs/roadmap.md) covers the dispatch board, multi-visit
-scheduling and optional local AI assistant.
+The [local release](docs/roadmap.md) covers the dispatch board,
+multi-visit scheduling and the evaluation of a local AI agent.
 The [report comparison protocol](docs/report-comparison.md) defines how
 to test a local agent against simple rules. Run `python -m evaluation`
 to check the simulated inputs without starting a model.

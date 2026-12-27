@@ -1,9 +1,12 @@
 # First local release
 
-A dispatcher needs to recover the rest of one working day after an absence
-or a visit that runs late. The release should let them compare alternatives,
-see the impact on customers and approve a revised schedule in a local
-simulation. It will cover one team and a known table of travel times.
+The [local dispatch board](../README.md#open-the-dispatch-board) helps a
+dispatcher recover the rest of one working day after an absence or a late
+visit. Compare alternatives, see the impact on customers and approve a
+revised schedule in a simulation. The board includes two example days.
+The [recovery planner](recovery.md#how-the-planner-chooses) supports one
+team of up to four technicians and eight visits, including up to four
+flexible visits. Travel times come from a fixed table.
 
 ## 1. Find a replacement for one visit
 
@@ -66,6 +69,26 @@ including keyboard use and recovery after restart. Provide a short
 interactive walkthrough of several cases, checked at desktop and phone
 widths. Distinguish recorded AI results from live calculations. Make the
 examples reproducible offline.
+
+### Installed board verification
+
+On Windows and Ubuntu, [version 0.2.0](install.md) produced the same
+offline board and timeline after installation as in a fresh checkout. The
+[installation checks](../tests/check_install.py) saved and reopened all
+128 recovery options across the two examples in temporary folders.
+Each plan matched its preview, including return times and uncovered
+visits. All 172 attempts to approve a different option for the same
+incident left the first decision intact.
+
+The [walkthrough](../README.md#try-the-walkthrough) passed keyboard checks
+at six widths from 320 to 1440 pixels. Chrome emulated phone layouts and
+touch input. The walkthrough saves no decisions. The planner calculates
+schedules locally. The AI scores come from the recorded report comparison.
+
+To check persistence, [approve the Hall repair and restart the board](install.md#launch-and-restart).
+The saved plan shows technician 33 at 13:10. In the
+[partial approval example](decisions.md#approve-on-the-board), Market
+visit V301 still needs rescheduling after restart.
 
 Live dispatch, customer messaging, traffic feeds and payroll changes are
 outside this release.
