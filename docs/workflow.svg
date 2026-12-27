@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="748" viewBox="0 0 1080 748" role="img" aria-labelledby="title description">
+  <title id="title">Who can cover the repair?</title>
+  <desc id="description">Tech 11 is absent. Tech 22 saves five minutes of driving but delays the Pool visit. Sending Tech 33 to the Hall at 13:10 keeps the Pool visit at 13:40. All four visits fit within the shift.</desc>
+  <defs>
+    <linearGradient id="fade"><stop stop-color="#13243d"/><stop offset="1" stop-color="#13243d" stop-opacity="0"/></linearGradient>
+    <clipPath id="frame"><rect x="1" y="1" width="1078" height="746" rx="22"/></clipPath>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#213d62"/><stop offset=".48" stop-color="#537ba0"/><stop offset=".8" stop-color="#ffc282"/><stop offset="1" stop-color="#ffae72"/>
+    </linearGradient>
+    <linearGradient id="paint" x2="0" y2="1">
+      <stop stop-color="#f6fbff"/><stop offset="1" stop-color="#accee9"/>
+    </linearGradient>
+    <g id="tree">
+      <path d="M0 0v-42" stroke="#122039" stroke-width="5"/>
+      <path d="M-15-22Q-19-33-6-60Q0-72 7-58Q19-32 14-22Q3-12-15-22" fill="#22706f"/>
+      <path d="M1-60Q22-17 1-18" fill="#174654"/>
+    </g>
+    <g id="wheel">
+      <circle r="13" fill="#0b1626"/><circle r="7" fill="#7e9fbb"/><circle r="3" fill="#d5ecff"/>
+    </g>
+    <g id="van" stroke-linejoin="round">
+      <ellipse cx="92" cy="79" rx="100" ry="5" fill="#0a1628" opacity=".8"/>
+      <path d="M16 9H94M27 8v8m51-8v8" stroke="#152842" stroke-width="5"/>
+      <path d="M10 3H99" stroke="#ffbf6d" stroke-width="6"/>
+      <path d="M4 23Q4 14 13 14H121Q128 14 134 22L151 43L174 49Q180 50 180 58V70H4Z" fill="url(#paint)" stroke="#142c46" stroke-width="2"/>
+      <path d="M110 21H122L140 43H110Z" fill="#18324d"/>
+      <path d="M112 23H121L129 33L112 39Z" fill="#365775"/>
+      <path d="M4 50H100L110 42V54L100 62H4Z" fill="#3376be"/>
+      <path d="M103 18V63m8-15h7" fill="none" stroke="#597798" stroke-width="2"/>
+      <path d="M2 66H180" stroke="#13253d" stroke-width="7"/>
+      <rect x="3" y="46" width="6" height="13" rx="1" fill="#ff806f"/>
+      <path d="M168 51l11 3v6h-11Z" fill="#ffebae"/>
+      <circle cx="54" cy="37" r="15" fill="#18375c"/>
+      <path d="M47 45l10-10" stroke="#a8d7ff" stroke-width="5" stroke-linecap="round"/>
+      <path d="M53 36a6 6 0 0 1 7-8l-4 4 4 4 4-4a6 6 0 0 1-8 7Z" fill="#a8d7ff"/>
+      <use xlink:href="#wheel" x="33" y="68"/><use xlink:href="#wheel" x="147" y="68"/>
+    </g>
+    <g id="street">
+      <rect width="500" height="200" fill="url(#sky)"/>
+      <circle cx="240" cy="86" r="54" fill="#ffcd88" opacity=".16"/>
+      <circle cx="240" cy="86" r="39" fill="#ffdb9c"/>
+      <path d="M50 53h55m-30 7h66m24-33h47m81 20h40m95-6h36m-21 6h44" fill="none" stroke="#ccdeef" opacity=".5" stroke-width="3"/>
+      <path d="M0 107Q80 66 138 89T266 93T384 97L500 63V170H0Z" fill="#445f7b"/>
+      <path d="M0 98h52V70h39v48h23V88h25v19h61v10h33V95h31v13h35v-8h122V79h37V58h35v33h7v79H0Z" fill="#28425e"/>
+      <path d="M62 84h17m44 15h8m109 8h16m213-38h13m-13 9h13" stroke="#92aec2" stroke-width="4"/>
+      <path d="M0 143Q58 109 137 129T280 124T500 110V168H0Z" fill="#163048"/>
+      <g transform="translate(282 20)">
+        <path d="M0 72h131v66H0Z" fill="#d09274"/>
+        <path d="M0 72h131v12H0Z" fill="#9e6156"/>
+        <path d="M-7 72L8 54H126L140 72Z" fill="#1e344c"/>
+        <path d="M47 69V21h38v48" fill="#ffd7a3"/>
+        <path d="M42 22L66 0L90 22Z" fill="#192d48"/>
+        <circle cx="66" cy="38" r="12" fill="#ffefc9" stroke="#243754" stroke-width="3"/>
+        <path d="M69 32l-3 6-7 4" stroke="#2d405b" stroke-width="2.5" fill="none"/>
+        <path d="M26 80L66 52L106 80V136H26Z" fill="#f3bd91"/>
+        <path d="M18 82L66 48L114 82Z" fill="#273c57"/>
+        <path d="M36 77L66 56L96 77Z" fill="#e3916d"/>
+        <path d="M9 96h10v20H9Zm103 0h10v20h-10ZM53 137v-30a13 13 0 0 1 26 0v30Z" fill="#253b54"/>
+        <path d="M32 87v44m13-44v44m42-44v44m13-44v44" stroke="#ffe0ad" stroke-width="7"/>
+        <path d="M15 136h101m-108 6h116" stroke="#b48171" stroke-width="5"/>
+      </g>
+      <use xlink:href="#tree" x="267" y="159"/><use xlink:href="#tree" x="433" y="161"/>
+      <use xlink:href="#tree" transform="translate(462 162) scale(1.45)"/><use xlink:href="#tree" x="65" y="165"/>
+      <path d="M0 164H500V200H0Z" fill="#263e59"/>
+      <path d="M0 164H500" stroke="#7595ae" stroke-width="3"/>
+      <path d="M0 189H500" stroke="#7894aa" stroke-dasharray="34 28" stroke-width="3"/>
+      <use xlink:href="#van" x="80" y="99"/>
+    </g>
+    <g id="booking">
+      <rect x="1" y="1" width="428" height="106" rx="14" fill="#322531" stroke="#7d4754" stroke-width="2"/>
+      <g transform="translate(52 54)" stroke="#ff9e9c" stroke-width="3.5" fill="none">
+        <circle cy="-12" r="11"/>
+        <path d="M-23 23v-5q0-12 22-12t22 12v5"/>
+        <circle cx="18" cy="12" r="12" fill="#fc999a" stroke="#322531" stroke-width="4"/>
+        <path d="M14 8l8 8m-8 0 8-8" stroke="#40202f" stroke-width="2.6"/>
+      </g>
+      <text x="100" y="45" font-size="26" font-weight="700" fill="#ffaca7">Tech 11 is absent</text>
+      <text x="100" y="81" font-size="25">Hall repair at 13:00</text>
+    </g>
+    <g id="plans" font-size="24">
+      <rect x="1" y="1" width="428" height="154" rx="14" fill="#1b2b43" stroke="#39516c" stroke-width="2"/>
+      <path d="M2 50H428M2 102H428" stroke="#405570" stroke-width="1.5"/>
+      <g fill="#9ad4ff" font-weight="650">
+        <text x="22" y="34">Send</text><text x="171" y="34">Hall</text><text x="314" y="34">Pool</text>
+      </g>
+      <text x="22" y="84">Tech 33</text><text x="171" y="84">13:10</text><text x="314" y="84" font-weight="700" fill="#8de5c5">13:40</text>
+      <text x="22" y="136">Tech 22</text><text x="171" y="136">13:00</text><text x="314" y="136" font-weight="700" fill="#ffce88">13:45</text>
+    </g>
+    <g id="result">
+      <rect x="1" y="1" width="428" height="106" rx="14" fill="#113438" stroke="#28615c" stroke-width="2"/>
+      <circle cx="52" cy="54" r="24" fill="#88e8c2"/>
+      <path d="M41 54l8 8 15-17" stroke="#123739" stroke-width="5" fill="none"/>
+      <text x="100" y="45" font-size="26" font-weight="700" fill="#8de5c5">All 4 visits covered</text>
+      <text x="100" y="81" font-size="25">No overtime needed</text>
+    </g>
+  </defs>
+  <g clip-path="url(#frame)" font-family="'Segoe UI',Arial,sans-serif" fill="#eff6ff" stroke-linecap="round" stroke-linejoin="round">
+    <rect width="1080" height="748" fill="#101a2b"/>
+    <rect width="1080" height="216" fill="#13243d"/>
+    <use xlink:href="#street" transform="translate(540 0) scale(1.08)"/>
+    <rect x="537" width="148" height="216" fill="url(#fade)"/>
+    <text x="40" y="84" font-size="41" fill="#eff6ff" font-weight="700">Who can cover the repair?</text>
+    <text x="42" y="134" font-size="27" fill="#d6e5f7" font-weight="400">It’s 12:40. The Hall needs a technician.</text>
+    <path d="M59 266V633" stroke="#415f80" stroke-width="2.5" stroke-dasharray="4 8"/>
+    <path d="M108 381H1038M108 580H1038" stroke="#2b405b" stroke-width="1.5"/>
+    <circle cx="59" cy="266" r="25" fill="#97d1ff"/>
+    <text x="59" y="275" font-size="26" font-weight="700" text-anchor="middle" fill="#102037">1</text>
+    <text x="108" y="276" font-size="32" fill="#eff6ff" font-weight="700">Find a replacement</text>
+    <text x="108" y="315" font-size="25" fill="#c0d0e5" font-weight="400">The repair takes 30 minutes.</text>
+    <text x="108" y="349" font-size="25" fill="#c0d0e5" font-weight="400">It must finish by 14:00.</text>
+    <use xlink:href="#booking" transform="translate(608 244) scale(1)"/>
+    <circle cx="59" cy="448" r="25" fill="#ffcd8b"/>
+    <text x="59" y="457" font-size="26" font-weight="700" text-anchor="middle" fill="#102037">2</text>
+    <text x="108" y="458" font-size="32" fill="#eff6ff" font-weight="700">The board finds two plans</text>
+    <text x="108" y="497" font-size="25" fill="#c0d0e5" font-weight="400">Tech 22 saves five minutes of driving</text>
+    <text x="108" y="531" font-size="25" fill="#c0d0e5" font-weight="400">but delays the Pool visit by five minutes.</text>
+    <use xlink:href="#plans" transform="translate(608 402) scale(1)"/>
+    <circle cx="59" cy="633" r="25" fill="#88e8c2"/>
+    <text x="59" y="642" font-size="26" font-weight="700" text-anchor="middle" fill="#102037">3</text>
+    <text x="108" y="643" font-size="32" fill="#eff6ff" font-weight="700">You choose Tech 33</text>
+    <text x="108" y="682" font-size="25" fill="#c0d0e5" font-weight="400">The Hall starts ten minutes later.</text>
+    <text x="108" y="716" font-size="25" fill="#c0d0e5" font-weight="400">The Pool keeps its original time.</text>
+    <use xlink:href="#result" transform="translate(608 610) scale(1)"/>
+  </g>
+  <rect x="1" y="1" width="1078" height="746" rx="22" stroke="#30455e" fill="none" stroke-width="2"/>
+</svg>

@@ -5,7 +5,7 @@ Technician 22 is finishing a pump repair. Technician 33 starts at 13:00
 and has a locked appointment at the Gate at 14:00. Both can repair the
 motor at the Hall. Which customer times would have to change?
 
-On the [dispatch board](../README.md#open-the-dispatch-board), select
+On the [dispatch board](examples.md#open-the-dispatch-board), select
 **Hall repair** and choose **Absence**. The forecast shows the uncovered
 Hall visit. Select either option to preview the proposed route and return
 time. Select the Pool in **Option 2** to see which other customer would

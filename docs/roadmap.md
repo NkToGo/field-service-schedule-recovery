@@ -1,6 +1,6 @@
 # First local release
 
-The [local dispatch board](../README.md#open-the-dispatch-board) helps a
+The [local dispatch board](examples.md#open-the-dispatch-board) helps a
 dispatcher recover the rest of one working day after an absence or a late
 visit. Compare alternatives, see the impact on customers and approve a
 revised schedule in a simulation. The board includes two example days.
@@ -26,7 +26,7 @@ and show a clear outcome when nobody fits. Compare a live local agent with
 simple rules on a fixed set of reports. Record errors, referrals, latency
 and tool failures. Keep the scheduling checks usable without a model.
 
-The [one-visit planner](planner.md) and [interactive timeline](../README.md#open-the-interactive-timeline)
+The [one-visit planner](planner.md) and [interactive timeline](examples.md#open-the-interactive-timeline)
 run offline. The [12-report comparison](report-results.md) favored
 simple rules with dispatcher review. The agent remains an evaluation
 option only.
@@ -80,7 +80,7 @@ Each plan matched its preview, including return times and uncovered
 visits. All 172 attempts to approve a different option for the same
 incident left the first decision intact.
 
-The [walkthrough](../README.md#try-the-walkthrough) passed keyboard checks
+The [walkthrough](examples.md#try-the-walkthrough) passed keyboard checks
 at six widths from 320 to 1440 pixels. Chrome emulated phone layouts and
 touch input. The walkthrough saves no decisions. The planner calculates
 schedules locally. The AI scores come from the recorded report comparison.

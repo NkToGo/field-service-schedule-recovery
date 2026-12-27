@@ -15,7 +15,7 @@ options when building the page. The clock stays at 12:40. Switching days
 or choosing **Reset** clears the disruption and any preview. Saved
 [local decisions](decisions.md#approve-on-the-board) remain on disk.
 
-Choose **Start walkthrough** for [three guided cases](../README.md#try-the-walkthrough)
+Choose **Start walkthrough** for [three guided cases](examples.md#try-the-walkthrough)
 using the bundled examples. Use **Tab** to move between controls and
 **Enter** or **Space** to choose. **Back** keeps your last selection.
 Select a pin or visit to inspect it, then use **Back to walkthrough**

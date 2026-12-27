@@ -9,6 +9,8 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 4
+    outputs:
+      pages_artifact: ${{ steps.upload.outputs.artifact_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,3 +34,37 @@ jobs:
           "$python" -m pip install --no-deps .
           cd "$RUNNER_TEMP"
           "$python" -I "$GITHUB_WORKSPACE/tests/check_install.py"
+      - name: Exercise all three demo cases in Chrome
+        run: |
+          python3 -m scripts.build_demo
+          python3 tests/check_walkthrough.py google-chrome
+      - name: Stage the verified walkthrough as the site homepage
+        run: |
+          mkdir _site
+          cp dist/walkthrough.html _site/index.html
+      - name: Upload the walkthrough only
+        id: upload
+        if: >-
+          github.repository == 'NkToGo/field-service-schedule-recovery' &&
+          github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+          !github.event.repository.private
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    needs: verify
+    if: needs.verify.outputs.pages_artifact != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency: github-pages
+    steps:
+      - name: Publish the walkthrough
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
